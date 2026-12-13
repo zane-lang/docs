@@ -1,6 +1,6 @@
 # Effects and capabilities
 
-This page covers what a call is allowed to change, and how a program reaches the console and other outside state through capabilities.
+This page covers what a call is allowed to change, and how a program reaches the console, the filesystem and other outside state through capabilities, and calls that run while the program is built.
 
 ## What a call may write
 
@@ -226,7 +226,7 @@ own; `comptime` makes it required.
 - [Effects](https://github.com/zane-lang/spec/blob/main/spec/effects.md):
   [what each kind of verb may write](https://github.com/zane-lang/spec/blob/main/spec/effects.md#3-what-each-kind-of-verb-may-write),
   [enforcement](https://github.com/zane-lang/spec/blob/main/spec/effects.md#4-effect-enforcement),
-  [capability wiring](https://github.com/zane-lang/spec/blob/main/spec/effects.md#6-capability-wiring-and-explicit-state-flow)
+  [capability wiring](https://github.com/zane-lang/spec/blob/main/spec/effects.md#6-capability-wiring-and-explicit-state-flow),
   [the program's console and runtime](https://github.com/zane-lang/spec/blob/main/spec/effects.md#66-the-programs-console-and-runtime),
   [the program's filesystem](https://github.com/zane-lang/spec/blob/main/spec/effects.md#67-the-programs-filesystem)
   and [compile-time calls](https://github.com/zane-lang/spec/blob/main/spec/effects.md#56-explicit-compile-time-evaluation)

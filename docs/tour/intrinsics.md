@@ -1,6 +1,6 @@
 # Intrinsics and concepts
 
-This page explains the names that start with `@`, which the compiler supplies: the storage types and operations that `core` is built on, and the concept types of literals and blocks.
+This page explains the names that start with `@`, which the compiler supplies: the storage types and operations that `core` is built on, the concept types of literals and blocks, and the program's console, runtime and filesystem.
 
 ## What `@` marks
 

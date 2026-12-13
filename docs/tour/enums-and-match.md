@@ -1,6 +1,6 @@
 # Enums, variants and `match`
 
-This page covers enums, variants (sum types), `match`, reading one case of a variant, and enum maps.
+This page covers enums, variants (sum types), `match`, the constructors an enum or variant declares, reading one case of a variant, and enum maps.
 
 ## Enums
 
@@ -297,6 +297,8 @@ Unit main() {
 - [Algebraic data types](https://github.com/zane-lang/spec/blob/main/spec/adt.md):
   [enums](https://github.com/zane-lang/spec/blob/main/spec/adt.md#2-enums),
   [variants](https://github.com/zane-lang/spec/blob/main/spec/adt.md#3-variants),
+  [enum constructors](https://github.com/zane-lang/spec/blob/main/spec/adt.md#22-enum-constructors),
+  [variant constructors](https://github.com/zane-lang/spec/blob/main/spec/adt.md#33-variant-constructors),
   [`match`](https://github.com/zane-lang/spec/blob/main/spec/adt.md#5-matching-a-variant)
   and [enum maps](https://github.com/zane-lang/spec/blob/main/spec/adt.md#6-enum-maps)
 - Where the compiler differs:

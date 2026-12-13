@@ -1,6 +1,6 @@
 # Types
 
-This page covers structs, their constructors, value semantics, operators on your own types, and type aliases.
+This page covers structs, their constructors, value semantics, operators on your own types, operators that take a type, and type aliases.
 
 ## Structs
 
@@ -280,6 +280,7 @@ Unit main() {
   [constructors](https://github.com/zane-lang/spec/blob/main/spec/types.md#3-constructors-and-initialization),
   [implicit constructors](https://github.com/zane-lang/spec/blob/main/spec/types.md#4-implicit-constructors)
   and [`type` and `alias`](https://github.com/zane-lang/spec/blob/main/spec/types.md#5-type-definitions-and-aliases)
-- [Operators](https://github.com/zane-lang/spec/blob/main/spec/operators.md)
+- [Operators](https://github.com/zane-lang/spec/blob/main/spec/operators.md):
+  [types as operands](https://github.com/zane-lang/spec/blob/main/spec/operators.md#28-an-operand-may-be-a-type)
 - The stories behind them: [types](https://github.com/zane-lang/spec/blob/main/stories/types.md)
   and [operators](https://github.com/zane-lang/spec/blob/main/stories/operators.md)

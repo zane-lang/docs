@@ -1,6 +1,6 @@
 # Basics
 
-This page covers the shape of a Zane program: symbols, numbers, booleans, strings and comments.
+This page covers the shape of a Zane program: symbols, numbers, booleans, strings and their methods, and comments.
 
 Most examples on these pages are whole programs: they declare `main`. To run
 one, put it in `bin/hello/main.zn` of a project that depends on `std` ([Your

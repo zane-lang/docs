@@ -351,7 +351,10 @@ block costs nothing at run time.
 
 - [Control flow](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md):
   [block arguments](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#2-block-arguments),
+  [binders](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#25-a-binder-names-the-value-a-block-receives),
   [branching and repetition](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#3-branching-and-repetition),
+  [`loop` and `in`](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#34-loop-passes-a-counter-and-in-passes-each-element),
+  [`guard`](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#36-guard-ends-the-run-of-its-block),
   [workers](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#37-work-and-register-run-a-worker),
   [the intrinsics](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#4-control-flow-intrinsics)
   and [counting from 1](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#5-1-based-ordinal-counting)

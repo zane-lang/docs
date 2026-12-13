@@ -1,6 +1,6 @@
 # Generics
 
-This page covers types and functions that take type parameters or number parameters, and the container types built on them.
+This page covers types and functions that take type parameters or number parameters, the limits on a veiled value, and the containers and maps built on them.
 
 ## Generic types
 
@@ -236,6 +236,8 @@ their methods.
 - [Generics](https://github.com/zane-lang/spec/blob/main/spec/generics.md):
   [types as templated functions](https://github.com/zane-lang/spec/blob/main/spec/generics.md#2-types-as-templated-functions),
   [the parameter model](https://github.com/zane-lang/spec/blob/main/spec/generics.md#3-the-parameter-model),
+  [veiled values](https://github.com/zane-lang/spec/blob/main/spec/generics.md#38-a-veiled-value-is-reached-only-through-verbs-and-subscripts),
   [calls](https://github.com/zane-lang/spec/blob/main/spec/generics.md#5-constructor-and-function-calls-)
-  and [container primitives](https://github.com/zane-lang/spec/blob/main/spec/generics.md#8-container-storage-primitives)
+  [container primitives](https://github.com/zane-lang/spec/blob/main/spec/generics.md#8-container-storage-primitives)
+  and [map literals](https://github.com/zane-lang/spec/blob/main/spec/generics.md#87-a-map-literals-entries-are-read-into-lists)
 - The story behind it: [generics](https://github.com/zane-lang/spec/blob/main/stories/generics.md)
