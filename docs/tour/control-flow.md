@@ -7,7 +7,7 @@ This page covers branching, loops, early exits and workers, which in Zane are or
 A call may end with a **block**, a run of statements in braces written after
 its parentheses. The called function decides when the block runs, and how
 many times.
-`if`, `else`, the counting loop `to` and the rest of this page are declared
+`if`, `else`, the counting loop `loop` and the rest of this page are declared
 that way in `core`'s
 [`controlflow.zn`](https://github.com/zane-lang/std/blob/main/lib/core/controlflow.zn);
 the language has no `if` or `while` keyword.
@@ -16,6 +16,11 @@ A block may use and change the symbols around it. A block is not a value: it
 cannot be stored or returned, and it runs only during the call it is passed
 to. A `return` written inside a block returns from the function in which the
 block is written.
+
+Each time the called function runs the block, it may hand the block one
+value, such as the number of the current pass. The block names that value
+with a **binder**, `(name);`, written as its first statement. A block that
+does not need the value writes no binder.
 
 ## `if`, `elif` and `else`
 
@@ -65,10 +70,10 @@ warm
 that a branch ran; `else` only reads the `Bool`. When the result is not needed, an
 `if` is written as a statement on its own.
 
-## Counting with `to`
+## Counting with `loop`
 
-`i!to(end) { … }` runs its block once for each value from `i` up to `end`,
-advancing `i` itself, so the counter is an ordinary symbol:
+`loop(count) { … }` runs its block `count` times and passes each run its
+number, `1` through `count`. The block's binder names that number:
 
 ```zane
 package hello;
@@ -78,8 +83,8 @@ import core$;
 Unit main() {
 	console Console(@program$console);
 	total Int(0);
-	i Int(1);
-	i!to(Int(4)) {
+	loop(Int(4)) {
+		(i);
 		total = total + i;
 		console!print("i = " + String(i) + ", total = " + String(total));
 	}
@@ -94,10 +99,46 @@ i = 3, total = 6
 i = 4, total = 10
 ```
 
-The loop starts from the value the counter holds when the loop begins.
+`loop(start, end)` passes each number from `start` through `end` instead. The
+binder is read-only and belongs to one run, so the block cannot change which
+passes run. A binder introduces a new identifier, and Zane never lets one
+identifier shadow another in scope: two nested loops give their binders
+different identifiers, such as `row` and `column`.
+
+## Visiting elements with `in`
+
+`in(values) { … }` runs its block once for each element of a list or array,
+first to last, and passes the element. The binder borrows each element, so
+the call copies none:
+
+```zane
+package hello;
+
+import core$;
+
+Unit main() {
+	console Console(@program$console);
+	prices List[Int] = List(Int);
+	prices!push(Int(3));
+	prices!push(Int(8));
+	prices!push(Int(12));
+	total Int(0);
+	in(prices) {
+		(price);
+		total = total + price;
+	}
+	console!print(String(total));
+	return Unit();
+}
+```
+
+```output
+23
+```
+
 Positions in lists, arrays and strings start at 1: a list of `n` elements has
-positions `1` to `n`, so a loop over a list's positions starts its counter at
-`Int(1)`.
+positions `1` to `n`. A block that needs each element's position loops over
+the positions with `loop(values:size())` and reads `values[i]`.
 
 Every loop runs a known number of times. A search that stops early returns
 from inside the block:
@@ -107,9 +148,9 @@ package hello;
 
 import core$;
 
-Int firstAbove(values List<Int>, limit Int) {
-	i Int(1);
-	i!to(values:size()) {
+Int firstAbove(values List[Int], limit Int) {
+	loop(values:size()) {
+		(i);
 		if(limit < values[i]) {
 			return i;
 		}
@@ -119,7 +160,7 @@ Int firstAbove(values List<Int>, limit Int) {
 
 Unit main() {
 	console Console(@program$console);
-	values List<Int> = List(Int);
+	values List[Int] = List(Int);
 	values!push(Int(3));
 	values!push(Int(8));
 	values!push(Int(12));
@@ -135,8 +176,10 @@ Unit main() {
 ## `guard` and `do`
 
 `guard(condition)` ends the block it is called in when the condition holds.
-In a loop, that skips the rest of the current pass. `do` runs its block
-once, so a `guard` inside a `do` block can end that block early:
+In a loop, that skips the rest of the current pass. `guard(condition) { … }`
+also takes a block, which runs first when the condition holds, so it can
+record why the pass ends. `do` runs its block once, so a `guard` inside a
+`do` block can end that block early:
 
 ```zane
 package hello;
@@ -145,9 +188,11 @@ import core$;
 
 Unit main() {
 	console Console(@program$console);
-	i Int(1);
-	i!to(Int(5)) {
-		guard(i == 3);
+	loop(Int(5)) {
+		(i);
+		guard(i == 3) {
+			console!print("skip 3");
+		}
 		console!print(String(i));
 	}
 
@@ -164,6 +209,7 @@ Unit main() {
 ```output
 1
 2
+skip 3
 4
 5
 done
@@ -260,17 +306,24 @@ the program, spawn the call ([Concurrency](concurrency.md)).
 ## Writing your own
 
 Control flow is ordinary code, so you can declare more of it. A parameter of
-type `@concepts$Block` takes a block, and the compiler's control-flow
-intrinsics run the block: `@controlflow$repeat(n, body)` runs `body` `n`
-times ([Intrinsics and concepts](intrinsics.md) explains the `@` names):
+type `@concepts$Block[T]` takes a block that receives a `T` on each run, and
+a function with no value to hand its block declares
+`@concepts$Block[@primitives$Unit]`. The compiler's control-flow intrinsics
+run blocks ([Intrinsics and concepts](intrinsics.md) explains the `@`
+names): `@controlflow$repeat(n, step)` runs `step` `n` times and hands it the
+pass number, and `@controlflow$branch(condition, body)` runs `body` when
+`condition` holds. A block written inside the function passes the caller's
+block on:
 
 ```zane
 package hello;
 
 import core$;
 
-Unit times(this Int, body @concepts$Block) {
-	@controlflow$repeat(this, body);
+Unit times(this Int, body @concepts$Block[@primitives$Unit]) {
+	@controlflow$repeat(this, {
+		@controlflow$branch(true, body);
+	});
 	return Unit();
 }
 
@@ -298,7 +351,10 @@ block costs nothing at run time.
 
 - [Control flow](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md):
   [block arguments](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#2-block-arguments),
+  [binders](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#25-a-binder-names-the-value-a-block-receives),
   [branching and repetition](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#3-branching-and-repetition),
+  [`loop` and `in`](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#34-loop-passes-a-counter-and-in-passes-each-element),
+  [`guard`](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#36-guard-ends-the-run-of-its-block),
   [workers](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#37-work-and-register-run-a-worker),
   [the intrinsics](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#4-control-flow-intrinsics)
   and [counting from 1](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#5-1-based-ordinal-counting)

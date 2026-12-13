@@ -1,6 +1,6 @@
 # Enums, variants and `match`
 
-This page covers enums, variants (sum types), `match`, reading one case of a variant, and enum maps.
+This page covers enums, variants (sum types), `match`, the constructors an enum or variant declares, reading one case of a variant, and enum maps.
 
 ## Enums
 
@@ -70,13 +70,13 @@ Float area(this Shape) => match (this) {
 
 Unit main() {
 	console Console(@program$console);
-	shapes List<Shape> = List(Shape);
+	shapes List[Shape] = List(Shape);
 	shapes!push(Shape.circle(Float(1.0)));
 	shapes!push(Shape.rect(Size(Float(2.0), Float(3.0))));
 	shapes!push(Shape.empty(Unit()));
-	i Int(1);
-	i!to(shapes:size()) {
-		console!print(String(shapes[i]:area()));
+	in(shapes) {
+		(shape);
+		console!print(String(shape:area()));
 	}
 	return Unit();
 }
@@ -108,6 +108,58 @@ Float area(this Shape) => match (this) {
 The scrutinee is written in parentheses, `match (shape)`. The parentheses
 delimit the scrutinee list and form no tuple
 ([spec §4.7](https://github.com/zane-lang/spec/blob/main/spec/syntax.md#47-match-expressions)).
+
+## Constructors
+
+An enum or a variant may declare constructors, like a struct. An enum
+constructor returns one of the enum's members, and a variant constructor
+builds one of the variant's cases; neither uses `init{ }`, since neither type
+has fields. A named constructor's name must differ from every member or case,
+so `Color.red` names a member and `Color.warm()` calls a constructor:
+
+```zane
+package hello;
+
+import core$;
+
+type Color = enum [ red, green, blue ];
+
+Color() => Color.green;
+Color.warm() => Color.red;
+
+type Reading = variant {
+	value Float;
+	missing Unit;
+}
+
+Reading.none() => Reading.missing(Unit());
+
+String describe(r Reading) => match (r) {
+	v value => String(v);
+	missing => String("no reading");
+}
+
+Bool isRed(c Color) => match (c) {
+	red => Bool(true);
+	[green, blue] => Bool(false);
+}
+
+Unit main() {
+	console Console(@program$console);
+	plain Color();
+	warm Color.warm();
+	console!print(String(isRed(plain)) + " " + String(isRed(warm)));
+	console!print(describe(Reading.none()));
+	console!print(describe(Reading.value(Float(2.5))));
+	return Unit();
+}
+```
+
+```output
+false true
+no reading
+2.5
+```
 
 ## Matching several values
 
@@ -245,6 +297,8 @@ Unit main() {
 - [Algebraic data types](https://github.com/zane-lang/spec/blob/main/spec/adt.md):
   [enums](https://github.com/zane-lang/spec/blob/main/spec/adt.md#2-enums),
   [variants](https://github.com/zane-lang/spec/blob/main/spec/adt.md#3-variants),
+  [enum constructors](https://github.com/zane-lang/spec/blob/main/spec/adt.md#22-enum-constructors),
+  [variant constructors](https://github.com/zane-lang/spec/blob/main/spec/adt.md#33-variant-constructors),
   [`match`](https://github.com/zane-lang/spec/blob/main/spec/adt.md#5-matching-a-variant)
   and [enum maps](https://github.com/zane-lang/spec/blob/main/spec/adt.md#6-enum-maps)
 - Where the compiler differs:

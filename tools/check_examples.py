@@ -38,7 +38,7 @@ COMPILER_URL = (
     "zane-compiler-{v}-{os}-{arch}.tar.gz"
 )
 # The zane releases name 64-bit ARM `arm64`; the compiler releases name it
-# `aarch64` (zane-compiler-v0.53-macos-aarch64.tar.gz).
+# `aarch64` (zane-compiler-v0.60-macos-aarch64.tar.gz).
 COMPILER_ARCH = {"arm64": "aarch64"}
 TIMEOUT = 300
 # The exit code run() returns for a command it had to stop. No real process

@@ -147,7 +147,7 @@ type Account = #struct {
 Account(owner String, balance Int) => init{ owner; balance; }
 
 type Bank = #struct {
-	accounts ListRef<Account>;
+	accounts ListRef[Account];
 }
 Bank() => init{ accounts = ListRef(Account); }
 
@@ -176,6 +176,10 @@ Unit main() {
 2 accounts
 7
 ```
+
+A `ListRef` may hold references instead of owners: a `ListRef[&Account]`
+lists accounts that settled owners elsewhere keep, and its `push` takes a
+reference as an `&Account` parameter does.
 
 Once `bob` has been moved into the bank, it is **spent**: using it again is an
 error, until a new value is stored in it.

@@ -6,13 +6,13 @@ Read the pages in order; each page builds on the pages before it.
 
 1. [Basics](basics.md): a program, symbols, numbers, strings
 2. [Functions and methods](functions.md): methods and their subject, `:` and `!` calls, overloading, lambdas
-3. [Types](types.md): structs, constructors, value semantics, operators
+3. [Types](types.md): structs, constructors, value semantics, operators, types as operands
 4. [Control flow](control-flow.md): `if`, loops, `guard` and workers, all library code
-5. [Enums, variants and `match`](enums-and-match.md): sum types and matching
-6. [Generics](generics.md): type and number parameters, containers
+5. [Enums, variants and `match`](enums-and-match.md): sum types, their constructors, and matching
+6. [Generics](generics.md): type and number parameters, containers and maps
 7. [Intrinsics and concepts](intrinsics.md): the `@` names, storage primitives, and the types of literals and blocks
 8. [Memory](memory.md): owners, references, moves and destruction
-9. [Effects and capabilities](effects.md): what a call may change, and reaching the outside world
+9. [Effects and capabilities](effects.md): what a call may change, reaching the outside world, and compile-time calls
 10. [Errors](errors.md): abortable functions and their handlers
 11. [Packages](packages.md): imports and privacy
 12. [Concurrency](concurrency.md): `spawn`, its safety rules, and worker pools

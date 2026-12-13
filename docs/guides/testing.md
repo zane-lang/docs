@@ -97,7 +97,7 @@ Unit?@primitives$String finish(this Checks) {
 
 Unit?@primitives$String main() {
 	checks Checks();
-	values List<Int> = List(Int);
+	values List[Int] = List(Int);
 	values!push(Int(3));
 	checks!check("one element", values:size() == 1);
 	checks!check("first is 3", values[Int(1)] == 3);

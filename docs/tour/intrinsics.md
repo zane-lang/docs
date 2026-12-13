@@ -1,6 +1,6 @@
 # Intrinsics and concepts
 
-This page explains the names that start with `@`, which the compiler supplies: the storage types and operations that `core` is built on, and the concept types of literals and blocks.
+This page explains the names that start with `@`, which the compiler supplies: the storage types and operations that `core` is built on, the concept types of literals and blocks, and the program's console, runtime and filesystem.
 
 ## What `@` marks
 
@@ -32,13 +32,14 @@ Each intrinsic namespace holds one kind of intrinsic:
 
 | Namespace | Holds | Examples |
 |---|---|---|
-| `@primitives$` | storage types with a fixed machine layout | `I32`, `I64`, `F32`, `F64`, `Bool`, `String`, `Unit`, `Array<T, n>`, `List<T>` |
-| `@concepts$` | the types of literals and blocks, which have no storage of their own | `Int`, `Float`, `String`, `Array<T, n>`, `Map<K, V>`, `Block` |
+| `@primitives$` | storage types with a fixed machine layout | `I32`, `I64`, `F32`, `F64`, `Bool`, `String`, `Unit`, `Array[T, n]`, `List[T]` |
+| `@concepts$` | the types of literals and blocks, which have no storage of their own | `Int`, `Float`, `String`, `Array[T, n]`, `Map[K, V]`, `Block[T]` |
 | `@operators$` | machine operations on primitives | `add`, `multiply`, `lessThan`, `equal`, `not` |
 | `@math$` | math functions on scalar primitives | square root, rounding, trigonometry, bit operations |
-| `@controlflow$` | the operations that branch, repeat and exit | `branch`, `repeat`, `exitFromCall`, `work`, `register` |
+| `@controlflow$` | the operations that branch, repeat and exit | `branch`, `repeat`, `run`, `exitFromCall`, `work`, `register` |
 | `@runtime$` | the runtime's types | `Console`, `Runtime` |
-| `@program$` | the running program's console and runtime | `console`, `runtime` |
+| `@filesystem$` | the filesystem's type and its operations | `Filesystem` |
+| `@program$` | the running program's console, runtime and filesystem | `console`, `runtime`, `filesystem` |
 
 Every package reaches every namespace without an import, except `@program$`,
 which only the root package reaches ([Effects and capabilities](effects.md)).
@@ -188,13 +189,14 @@ as every other package's types.
 The same rule, a parameter type and never storage, covers the source
 constructs that are not values:
 
-- `@concepts$Block` is the type of a block argument. A function that takes a
-  block is expanded at each call site, so a block costs nothing at run time,
-  and `if` and loops are ordinary functions ([Control flow](control-flow.md)).
+- `@concepts$Block[T]` is the type of a block argument that receives a `T`
+  on each run. A function that takes a block is expanded at each call site,
+  so a block costs nothing at run time, and `if` and loops are ordinary
+  functions ([Control flow](control-flow.md)).
 - `Type` marks a type parameter, and `@concepts$Int` a number parameter, as in
-  `Array<T, n @concepts$Int>`: both are values known at compile time
+  `Array[T, n @concepts$Int]`: both are values known at compile time
   ([Generics](generics.md)).
-- `@concepts$Array<T, n>` and `@concepts$Map<K, V>` are the types of
+- `@concepts$Array[T, n]` and `@concepts$Map[K, V]` are the types of
   `[ ]` and `{ }` literals. An array literal carries its element type and
   length, which is how `Array([Int(1), Int(2)])` knows it holds two `Int`s.
 - `@concepts$String` carries a string literal's text and its `\%name`
@@ -208,11 +210,11 @@ written over `@operators$add` above. An intrinsic is never an operator itself,
 so every operator a program uses is declared in some package and can be read
 there.
 
-`@controlflow$` holds the five operations that every branch and loop is built
+`@controlflow$` holds the six operations that every branch and loop is built
 from. `core`'s `if` is three lines:
 
 ```zane fragment
-Bool if(condition Bool, body @concepts$Block) {
+Bool if(condition Bool, body @concepts$Block[@primitives$Unit]) {
 	@controlflow$branch(condition, body);
 	return condition;
 }
@@ -228,10 +230,11 @@ on exactly the same footing. A compiler release therefore fixes the
 language without fixing any library, so `std` versions move independently of
 the compiler ([Projects](../guides/projects.md)).
 
-## The program's console and runtime
+## The program's console, runtime and filesystem
 
 `@runtime$Console` and `@runtime$Runtime` are the runtime's types, and
-`@program$console` and `@program$runtime` are the running program's only
+`@filesystem$Filesystem` is the filesystem's. `@program$console`,
+`@program$runtime` and `@program$filesystem` are the running program's only
 instances of them. Only the root package, which declares `main`,
 reaches `@program$`, and it passes the console on to the code that may print.
 `Console(@program$console)` wraps the runtime's console in `core`'s `Console`,
@@ -242,11 +245,12 @@ whose methods take `core`'s `String`
 
 Most code uses `core`'s types and never names an intrinsic. You write one:
 
-- to reach the console and runtime in `main`: `Console(@program$console)`;
+- to reach the console, runtime and filesystem in `main`:
+  `Console(@program$console)`;
 - as `main`'s abort type, `@primitives$String`, because the program writes
   the abort message itself ([Testing](../guides/testing.md));
 - to take a literal or a block in a parameter of your own:
-  `@concepts$Int`, `@concepts$Float`, `@concepts$Block`;
+  `@concepts$Int`, `@concepts$Float`, `@concepts$Block[T]`;
 - to declare a number parameter: `n @concepts$Int`;
 - in a foreign verb's signature, which uses primitives for its scalars and
   strings ([Calling C](../guides/c-interop.md));

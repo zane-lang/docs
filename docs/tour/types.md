@@ -1,6 +1,6 @@
 # Types
 
-This page covers structs, their constructors, value semantics, operators on your own types, and type aliases.
+This page covers structs, their constructors, value semantics, operators on your own types, operators that take a type, and type aliases.
 
 ## Structs
 
@@ -208,6 +208,44 @@ and the operators derived from them), with fixed precedence. An operator is
 declared in the package of one of its operand types, so importing a package
 never changes the meaning of `a + b`.
 
+An operand may also be a type. An operator accepts one through a parameter
+of type `Type`, whose identifier starts upper-case because it names a type,
+and it is declared in the package of its other operand's type:
+
+```zane
+package hello;
+
+import core$;
+
+type Column[T Type] = struct {
+	name String;
+	values List[T];
+}
+Column[T](name String, T Type) => init{ name; values = List(T); }
+
+type Label = struct {
+	text String;
+}
+Label(text String) => init{ text; }
+
+Column[T] *(label Label, T Type) => Column(label.text, T);
+
+Unit main() {
+	console Console(@program$console);
+	ages Column[Int] = Label("age") * Int;
+	ages.values!push(Int(30));
+	console!print(ages.name + ": " + String(ages.values:size()) + " value");
+	return Unit();
+}
+```
+
+```output
+age: 1 value
+```
+
+`~` never takes a type, so `label - Int` finds no operator, while
+`label * Int` and `label + Int` work wherever `*` or `+` is declared.
+
 ## `type` and `alias`
 
 `type` declares a new, distinct type: a `Meters` is not a `Float`, even
@@ -242,6 +280,7 @@ Unit main() {
   [constructors](https://github.com/zane-lang/spec/blob/main/spec/types.md#3-constructors-and-initialization),
   [implicit constructors](https://github.com/zane-lang/spec/blob/main/spec/types.md#4-implicit-constructors)
   and [`type` and `alias`](https://github.com/zane-lang/spec/blob/main/spec/types.md#5-type-definitions-and-aliases)
-- [Operators](https://github.com/zane-lang/spec/blob/main/spec/operators.md)
+- [Operators](https://github.com/zane-lang/spec/blob/main/spec/operators.md):
+  [types as operands](https://github.com/zane-lang/spec/blob/main/spec/operators.md#28-an-operand-may-be-a-type)
 - The stories behind them: [types](https://github.com/zane-lang/spec/blob/main/stories/types.md)
   and [operators](https://github.com/zane-lang/spec/blob/main/stories/operators.md)
