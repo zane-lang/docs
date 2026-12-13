@@ -163,7 +163,10 @@ Unit main() {
 		(line);
 		console!print("- " + line);
 	}
-	fs!remove(path) ?? Unit();
+	fs!remove(path) ? e {
+		console!print("todo.txt: " + String(e));
+		return Unit();
+	}
 	text String = fs:read(path) ? e {
 		console!print("todo.txt: " + String(e));
 		resolve String("");
