@@ -151,8 +151,13 @@ import core$;
 Unit main() {
 	console Console(@program$console);
 	fs Filesystem(@program$filesystem);
-	fs!write("todo.txt", "buy milk\nwrite docs\n") ?? Unit();
-	lines List[String] = fs:readLines("todo.txt") ?? List(String);
+	path String = String("zane-tour-todo.txt");
+	taken Bool = if(fs:exists(path)) {
+		console!print(path + " exists already; this example leaves it alone");
+		return Unit();
+	}
+	fs!write(path, "buy milk\nwrite docs\n") ?? Unit();
+	lines List[String] = fs:readLines(path) ?? List(String);
 	in(lines) {
 		(line);
 		console!print("- " + line);
@@ -161,7 +166,7 @@ Unit main() {
 		console!print("missing.txt: " + String(e));
 		resolve String("");
 	}
-	fs!remove("todo.txt") ?? Unit();
+	fs!remove(path) ?? Unit();
 	return Unit();
 }
 ```
@@ -173,6 +178,8 @@ missing.txt: not found
 ```
 
 A relative path starts at the directory the program was started in. The
+example writes `zane-tour-todo.txt` there and removes it again, and it stops
+without writing when a file of that name exists already. The
 [`core` filesystem page](https://github.com/zane-lang/std/blob/main/docs/core/filesystem.md)
 lists every operation.
 
