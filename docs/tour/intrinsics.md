@@ -38,7 +38,8 @@ Each intrinsic namespace holds one kind of intrinsic:
 | `@math$` | math functions on scalar primitives | square root, rounding, trigonometry, bit operations |
 | `@controlflow$` | the operations that branch, repeat and exit | `branch`, `repeat`, `run`, `exitFromCall`, `work`, `register` |
 | `@runtime$` | the runtime's types | `Console`, `Runtime` |
-| `@program$` | the running program's console and runtime | `console`, `runtime` |
+| `@filesystem$` | the filesystem's type and its operations | `Filesystem` |
+| `@program$` | the running program's console, runtime and filesystem | `console`, `runtime`, `filesystem` |
 
 Every package reaches every namespace without an import, except `@program$`,
 which only the root package reaches ([Effects and capabilities](effects.md)).
@@ -229,10 +230,11 @@ on exactly the same footing. A compiler release therefore fixes the
 language without fixing any library, so `std` versions move independently of
 the compiler ([Projects](../guides/projects.md)).
 
-## The program's console and runtime
+## The program's console, runtime and filesystem
 
 `@runtime$Console` and `@runtime$Runtime` are the runtime's types, and
-`@program$console` and `@program$runtime` are the running program's only
+`@filesystem$Filesystem` is the filesystem's. `@program$console`,
+`@program$runtime` and `@program$filesystem` are the running program's only
 instances of them. Only the root package, which declares `main`,
 reaches `@program$`, and it passes the console on to the code that may print.
 `Console(@program$console)` wraps the runtime's console in `core`'s `Console`,
@@ -243,7 +245,8 @@ whose methods take `core`'s `String`
 
 Most code uses `core`'s types and never names an intrinsic. You write one:
 
-- to reach the console and runtime in `main`: `Console(@program$console)`;
+- to reach the console, runtime and filesystem in `main`:
+  `Console(@program$console)`;
 - as `main`'s abort type, `@primitives$String`, because the program writes
   the abort message itself ([Testing](../guides/testing.md));
 - to take a literal or a block in a parameter of your own:

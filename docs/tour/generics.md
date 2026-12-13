@@ -95,6 +95,13 @@ Calling `largest` with a list whose element type has no `<` is a
 compile-time error, and the error message names both the missing `<` and the
 call that needs it.
 
+The body may call a `T`'s methods, operators and constructors, pass it on,
+and store it, and nothing else. A value whose type is
+a type parameter is **veiled**, so the body may not read its fields, `match`
+on it or name one of its members, because the type that fills `T` may have
+none. The compiler checks this once where the generic function is declared,
+whether or not anything calls it.
+
 ## Passing a type as an argument
 
 A parameter of type `Type` takes a type as an ordinary argument. That is how
@@ -170,20 +177,59 @@ Unit main() {
 
 ## Containers
 
-`core` has four containers, all generic over their element type:
+`core` has four containers, all generic over their element type, and two
+maps, generic over their key and value types:
 
-| Type | Size | Elements |
+| Type | Size | Holds |
 |---|---|---|
 | `Array[T, n]` | fixed, `n` | values, copied with the array |
 | `List[T]` | grows | values, copied with the list |
 | `ArrayRef[T, n]` | fixed, `n` | elements that stay in place; the container is a reference type |
-| `ListRef[T]` | grows | owners, moved in and out |
+| `ListRef[T]` | grows | owners, moved in and out, or references |
+| `Map[K, V]` | grows | values under keys, copied with the map |
+| `MapRef[K, V]` | grows | owners under keys; the map is a reference type |
 
-`List` and `Array` are value types themselves: assigning a list copies it
-with its elements. `ListRef` holds owners of reference types, which
-[Memory](memory.md) explains. The [`core`
-library](https://github.com/zane-lang/std/blob/main/docs/core/containers.md) pages list
-the containers' methods.
+`List`, `Array` and `Map` are value types themselves: assigning a list copies
+it with its elements. `ListRef` holds owners of reference types, which
+[Memory](memory.md) explains.
+
+Every container is built from an array literal, and a map from a map
+literal, `{ key, value; … }`. A literal of bare literals such as `[3, 8]`
+gives no element type, so its constructor takes the element type, or the key
+and value types, after it, and converts each element:
+
+```zane
+package hello;
+
+import core$;
+
+Unit main() {
+	console Console(@program$console);
+	scores List[Int] = List([Int(7), Int(3), Int(9)]);
+	sizes Array[Int, 3] = Array([1, 2, 4], Int);
+	ages Map[String, Int] = Map({ "ada", 36; "alan", 41; }, String, Int);
+	ages!set("grace", Int(85));
+	console!print(String(scores:size()) + " " + String(sizes[3]) + " " + String(ages["alan"]));
+	in(ages:keys()) {
+		(name);
+		console!print(name + " " + String(ages[name]));
+	}
+	return Unit();
+}
+```
+
+```output
+3 4 41
+ada 36
+alan 41
+grace 85
+```
+
+A map finds a key through the key type's `hash` and `==`, which `core`
+declares for its numbers, `Bool` and `String`. The `core` pages on
+[containers](https://github.com/zane-lang/std/blob/main/docs/core/containers.md)
+and [maps](https://github.com/zane-lang/std/blob/main/docs/core/map.md) list
+their methods.
 
 ## In the spec
 

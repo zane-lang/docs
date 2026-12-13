@@ -169,6 +169,32 @@ tab:	quote: "Ada"
 `\"` writes a double quote. An interpolation can insert only a symbol, so to
 insert a field or the result of a call, bind it to a symbol first.
 
+`core` declares the usual text methods on `String`, among them `split`,
+`trim`, `contains`, `replace` and `toUpper`, and `join` on a list of strings:
+
+```zane
+package hello;
+
+import core$;
+
+Unit main() {
+	console Console(@program$console);
+	line String = String("  tea, bun, pie  ");
+	items List[String] = line:trim():split(", ");
+	console!print(String(items:size()) + " items: " + items:join(" / "));
+	console!print(line:trim():toUpper():replace("BUN", "CAKE"));
+	return Unit();
+}
+```
+
+```output
+3 items: tea / bun / pie
+TEA, CAKE, PIE
+```
+
+The [`core` text page](https://github.com/zane-lang/std/blob/main/docs/core/text.md)
+lists every text method.
+
 ## In the spec
 
 - [Lexical rules](https://github.com/zane-lang/spec/blob/main/spec/lexical.md):

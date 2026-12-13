@@ -176,8 +176,10 @@ Unit main() {
 ## `guard` and `do`
 
 `guard(condition)` ends the block it is called in when the condition holds.
-In a loop, that skips the rest of the current pass. `do` runs its block
-once, so a `guard` inside a `do` block can end that block early:
+In a loop, that skips the rest of the current pass. `guard(condition) { … }`
+also takes a block, which runs first when the condition holds, so it can
+record why the pass ends. `do` runs its block once, so a `guard` inside a
+`do` block can end that block early:
 
 ```zane
 package hello;
@@ -188,7 +190,9 @@ Unit main() {
 	console Console(@program$console);
 	loop(Int(5)) {
 		(i);
-		guard(i == 3);
+		guard(i == 3) {
+			console!print("skip 3");
+		}
 		console!print(String(i));
 	}
 
@@ -205,6 +209,7 @@ Unit main() {
 ```output
 1
 2
+skip 3
 4
 5
 done

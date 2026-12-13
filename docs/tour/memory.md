@@ -177,6 +177,10 @@ Unit main() {
 7
 ```
 
+A `ListRef` may hold references instead of owners: a `ListRef[&Account]`
+lists accounts that settled owners elsewhere keep, and its `push` takes a
+reference as an `&Account` parameter does.
+
 Once `bob` has been moved into the bank, it is **spent**: using it again is an
 error, until a new value is stored in it.
 

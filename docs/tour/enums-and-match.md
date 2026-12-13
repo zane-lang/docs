@@ -109,6 +109,58 @@ The scrutinee is written in parentheses, `match (shape)`. The parentheses
 delimit the scrutinee list and form no tuple
 ([spec §4.7](https://github.com/zane-lang/spec/blob/main/spec/syntax.md#47-match-expressions)).
 
+## Constructors
+
+An enum or a variant may declare constructors, like a struct. An enum
+constructor returns one of the enum's members, and a variant constructor
+builds one of the variant's cases; neither uses `init{ }`, since neither type
+has fields. A named constructor's name must differ from every member or case,
+so `Color.red` names a member and `Color.warm()` calls a constructor:
+
+```zane
+package hello;
+
+import core$;
+
+type Color = enum [ red, green, blue ];
+
+Color() => Color.green;
+Color.warm() => Color.red;
+
+type Reading = variant {
+	value Float;
+	missing Unit;
+}
+
+Reading.none() => Reading.missing(Unit());
+
+String describe(r Reading) => match (r) {
+	v value => String(v);
+	missing => String("no reading");
+}
+
+Bool isRed(c Color) => match (c) {
+	red => Bool(true);
+	[green, blue] => Bool(false);
+}
+
+Unit main() {
+	console Console(@program$console);
+	plain Color();
+	warm Color.warm();
+	console!print(String(isRed(plain)) + " " + String(isRed(warm)));
+	console!print(describe(Reading.none()));
+	console!print(describe(Reading.value(Float(2.5))));
+	return Unit();
+}
+```
+
+```output
+false true
+no reading
+2.5
+```
+
 ## Matching several values
 
 A `match` may take several scrutinees, and each arm then names one case of

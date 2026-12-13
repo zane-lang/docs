@@ -20,8 +20,8 @@ So outside the root package, a function's signature alone shows what a call to
 it can change, however deep the calls it makes go.
 
 The root package, the package that declares `main`, is the exception: any
-function or method in the root package may also write the program's console
-and runtime, which it reaches through `@program$`, and the foreign
+function or method in the root package may also write the program's console,
+runtime and filesystem, which it reaches through `@program$`, and the foreign
 capabilities that the root package's foreign variables provide
 ([Calling C](../guides/c-interop.md#outside-state-is-a-capability)). That is why
 `main`, a function, can print. A parameter stays read-only even in the root
@@ -59,9 +59,10 @@ result, so the compiler is free to run it in parallel or ahead of time.
 
 Printing, like any interaction with the world outside the program, goes
 through a **capability**: an object whose methods reach that outside state.
-Capabilities are never global. The program receives its console and runtime
-as `@program$console` and `@program$runtime`, which only the program's own
-package (the package with `main`) can name. All other code gets them only when
+Capabilities are never global. The program receives its console, runtime and
+filesystem as `@program$console`, `@program$runtime` and
+`@program$filesystem`, which only the program's own package (the package with
+`main`) can name. All other code gets them only when
 they are passed to it.
 
 A component that needs to print keeps a reference to the console, and writes
@@ -134,12 +135,100 @@ Unit main() {
 
 `zane run -- one two` passes `one` and `two` to the program.
 
+## The filesystem
+
+`Filesystem(@program$filesystem)` reads and writes the program's files and
+directories. Reading is a call with `:`, and writing, removing and renaming
+are `mut` calls with `!`, so a function given a read-only `Filesystem` can
+read files but not change them. Every operation that can fail aborts with a
+`FileError` ([Errors](errors.md)):
+
+```zane
+package hello;
+
+import core$;
+
+Unit main() {
+	console Console(@program$console);
+	fs Filesystem(@program$filesystem);
+	fs!write("todo.txt", "buy milk\nwrite docs\n") ?? Unit();
+	lines List[String] = fs:readLines("todo.txt") ?? List(String);
+	in(lines) {
+		(line);
+		console!print("- " + line);
+	}
+	text String = fs:read("missing.txt") ? e {
+		console!print("missing.txt: " + String(e));
+		resolve String("");
+	}
+	fs!remove("todo.txt") ?? Unit();
+	return Unit();
+}
+```
+
+```output
+- buy milk
+- write docs
+missing.txt: not found
+```
+
+A relative path starts at the directory the program was started in. The
+[`core` filesystem page](https://github.com/zane-lang/std/blob/main/docs/core/filesystem.md)
+lists every operation.
+
+## Compile-time calls
+
+A call marked `comptime` runs while the program is built, and its result is
+built into the program as a constant. It must be a function or method call
+whose result is a value type, and the compiler must be able to compute its
+arguments at compile time:
+
+```zane
+package hello;
+
+import core$;
+
+Int fib(n Int) {
+	a Int(0);
+	b Int(1);
+	loop(n) {
+		next Int = a + b;
+		a = b;
+		b = next;
+	}
+	return a;
+}
+
+table Int = comptime fib(Int(40));
+
+Unit main() {
+	console Console(@program$console);
+	console!print(String(table));
+	return Unit();
+}
+```
+
+```output
+102334155
+```
+
+A marked call may read capabilities, and inside it each capability stands
+for its counterpart on the machine that builds the program: the runtime's
+`arguments` gives the values passed with `zane build --build-argument`, and
+the filesystem reads the build machine's files. A marked call may never
+write a capability, so a `comptime` call that can print or write a file,
+even on a path it does not take, is a compile-time error. The compiler may
+also run unmarked calls that read and write nothing at compile time on its
+own; `comptime` makes it required.
+
 ## In the spec
 
 - [Effects](https://github.com/zane-lang/spec/blob/main/spec/effects.md):
   [what each kind of verb may write](https://github.com/zane-lang/spec/blob/main/spec/effects.md#3-what-each-kind-of-verb-may-write),
   [enforcement](https://github.com/zane-lang/spec/blob/main/spec/effects.md#4-effect-enforcement),
   [capability wiring](https://github.com/zane-lang/spec/blob/main/spec/effects.md#6-capability-wiring-and-explicit-state-flow)
-  and [the program's console and runtime](https://github.com/zane-lang/spec/blob/main/spec/effects.md#66-the-programs-console-and-runtime)
+  [the program's console and runtime](https://github.com/zane-lang/spec/blob/main/spec/effects.md#66-the-programs-console-and-runtime),
+  [the program's filesystem](https://github.com/zane-lang/spec/blob/main/spec/effects.md#67-the-programs-filesystem)
+  and [compile-time calls](https://github.com/zane-lang/spec/blob/main/spec/effects.md#56-explicit-compile-time-evaluation)
 - [The root package](https://github.com/zane-lang/spec/blob/main/spec/packages.md#6-the-root-package)
 - The story behind it: [effects](https://github.com/zane-lang/spec/blob/main/stories/effects.md)
