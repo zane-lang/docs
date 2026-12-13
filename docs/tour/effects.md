@@ -157,7 +157,10 @@ Unit main() {
 		return Unit();
 	}
 	path String = dir + "/todo.txt";
-	fs!write(path, "buy milk\nwrite docs\n") ?? Unit();
+	fs!write(path, "buy milk\nwrite docs\n") ? e {
+		console!print("todo.txt: " + String(e));
+		return Unit();
+	}
 	lines List[String] = fs:readLines(path) ?? List(String);
 	in(lines) {
 		(line);
