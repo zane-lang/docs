@@ -95,8 +95,8 @@ Calling `largest` with a list whose element type has no `<` is a
 compile-time error, and the error message names both the missing `<` and the
 call that needs it.
 
-The body may call a `T`'s methods, operators and constructors, pass it on,
-and store it, and nothing else. A value whose type is
+The body may call a `T`'s methods, operators and constructors, read it with
+a subscript such as `value[i]`, pass it on, and store it, and nothing else. A value whose type is
 a type parameter is **veiled**, so the body may not read its fields, `match`
 on it or name one of its members, because the type that fills `T` may have
 none. The compiler checks this once where the generic function is declared,
@@ -193,8 +193,8 @@ maps, generic over their key and value types:
 it with its elements. `ListRef` holds owners of reference types, which
 [Memory](memory.md) explains.
 
-Every container is built from an array literal, and a map from a map
-literal, `{ key, value; … }`. A literal of bare literals such as `[3, 8]`
+Besides starting empty, as `List(Int)` does, any container can be built
+from an array literal, and a map from a map literal, `{ key, value; … }`. A literal of bare literals such as `[3, 8]`
 gives no element type, so its constructor takes the element type, or the key
 and value types, after it, and converts each element:
 
@@ -226,7 +226,7 @@ grace 85
 ```
 
 A map finds a key through the key type's `hash` and `==`, which `core`
-declares for its numbers, `Bool` and `String`. The `core` pages on
+declares for `Int`, `I32`, `U8`, `Bool` and `String`. The `core` pages on
 [containers](https://github.com/zane-lang/std/blob/main/docs/core/containers.md)
 and [maps](https://github.com/zane-lang/std/blob/main/docs/core/map.md) list
 their methods.

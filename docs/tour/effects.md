@@ -151,22 +151,24 @@ import core$;
 Unit main() {
 	console Console(@program$console);
 	fs Filesystem(@program$filesystem);
-	path String = String("zane-tour-todo.txt");
-	taken Bool = if(fs:exists(path)) {
-		console!print(path + " exists already; this example leaves it alone");
+	dir String = String("zane-tour-notes");
+	fs!makeDirectory(dir) ? e {
+		console!print(dir + ": " + String(e) + "; this example leaves it alone");
 		return Unit();
 	}
+	path String = dir + "/todo.txt";
 	fs!write(path, "buy milk\nwrite docs\n") ?? Unit();
 	lines List[String] = fs:readLines(path) ?? List(String);
 	in(lines) {
 		(line);
 		console!print("- " + line);
 	}
-	text String = fs:read("missing.txt") ? e {
-		console!print("missing.txt: " + String(e));
+	fs!remove(path) ?? Unit();
+	text String = fs:read(path) ? e {
+		console!print("todo.txt: " + String(e));
 		resolve String("");
 	}
-	fs!remove(path) ?? Unit();
+	fs!removeDirectory(dir) ?? Unit();
 	return Unit();
 }
 ```
@@ -174,12 +176,13 @@ Unit main() {
 ```output
 - buy milk
 - write docs
-missing.txt: not found
+todo.txt: not found
 ```
 
 A relative path starts at the directory the program was started in. The
-example writes `zane-tour-todo.txt` there and removes it again, and it stops
-without writing when a file of that name exists already. The
+example makes a directory of its own there, `zane-tour-notes`, and works only
+inside it: `makeDirectory` aborts with `exists` when that name is taken, and
+the example then stops without touching anything. The
 [`core` filesystem page](https://github.com/zane-lang/std/blob/main/docs/core/filesystem.md)
 lists every operation.
 
