@@ -56,8 +56,8 @@ type Tally = struct {
 Tally() => init{ sum = Int(0); }
 
 Unit addUpTo(this Tally, n Int) mut {
-	i Int(1);
-	i!to(n) {
+	loop(n) {
+		(i);
 		this.sum = this.sum + i;
 	}
 	return Unit();
@@ -92,13 +92,12 @@ Spawning a worker, as in `spawn subject!setInterval(…)`, runs the worker besid
 the code after the call. A worker's wait holds back only that worker, and a
 read of a spawned call's result holds back only the reader: every other
 spawned call keeps running while the wait lasts. To follow this rule, the
-compiler's runtime starts a stand-in thread while a pool thread waits in a
-`register` or on a spawned call's result. The pool holds at most 4095 threads,
-so once that many threads wait at the same time, queued work waits until one
-of them is free. A pool thread gets no stand-in while it waits for a package
-constant that another thread is making, or while it blocks in a [call into C](../guides/c-interop.md)
+compiler's runtime starts a stand-in thread for every wait it sees on a pool
+thread. A pool thread that blocks in a [call into C](../guides/c-interop.md)
+gets no stand-in, because the runtime cannot tell a C call that blocks from
+one that computes, so queued work waits for another of the pool's threads
 (compiler
-[divergence 11](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#11-a-wait-holds-its-pool-thread-when-the-pool-has-none-to-spare)).
+[divergence 11](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#11-a-blocking-call-into-c-holds-its-pool-thread)).
 
 ## Worker pools
 
@@ -130,7 +129,7 @@ Total() => init{ sum = Int(0); events = Int(0); }
 
 Unit main() {
 	do() {
-		pool WorkerPool<Counter, Total, Int> = WorkerPool(Counter, Total(), Unit(this Total, n Int) mut {
+		pool WorkerPool[Counter, Total, Int] = WorkerPool(Counter, Total(), Unit(this Total, n Int) mut {
 			this.sum = this.sum + n;
 			this.events = this.events + 1;
 			if(this.events == 7) {
@@ -139,7 +138,7 @@ Unit main() {
 			}
 			return Unit();
 		});
-		count Bool[this Counter, Total, Unit[Int]] mut = Bool(this Counter, state Total, publish Unit[Int]) mut {
+		count [Bool|this Counter, Total, [Unit|Int]] mut = Bool(this Counter, state Total, publish [Unit|Int]) mut {
 			this.n = this.n + 1;
 			publish(this.n);
 			return this.n < this.limit;
@@ -160,7 +159,7 @@ both workers finished
 
 `pool!start(element, step)`, as in the example, calls the step again as soon
 as the step returns `true`. `pool!start(element, sources, step)` adds a worker
-whose step runs again only when one of `sources`, a `List<EventSource>`, is
+whose step runs again only when one of `sources`, a `List[EventSource]`, is
 ready or the funnel has changed the state. Between calls, that worker holds
 no thread. The
 [`std` worker pool page](https://github.com/zane-lang/std/blob/main/docs/core/workers.md)
@@ -172,8 +171,6 @@ lists every verb.
   [`spawn`](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md#3-spawn-and-explicit-concurrency),
   [safety rules](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md#4-safety-rules-under-concurrency)
   and [worker pools](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md#6-worker-pools)
-- Where the compiler differs: divergences
-  [8](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#8-a-write-through-a-reference-is-judged-by-type),
-  [11](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#11-a-wait-holds-its-pool-thread-when-the-pool-has-none-to-spare)
-  and [12](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#12-a-read-of-a-pools-state-or-elements-waits-for-a-writer)
+- Where the compiler differs: divergence
+  [11](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#11-a-blocking-call-into-c-holds-its-pool-thread)
 - The story behind it: [implicit parallelism without async coloring](https://github.com/zane-lang/spec/blob/main/stories/concurrency.md)

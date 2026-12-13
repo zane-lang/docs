@@ -52,8 +52,8 @@ Unit main() {
 	console!print("Hello, \%name!");
 
 	total Int = Int(0);
-	i Int = Int(1);
-	i!to(Int(10)) {
+	loop(Int(10)) {
+		(i);
 		total = total + i;
 	}
 	console!print("1 + 2 + ... + 10 = " + String(total));

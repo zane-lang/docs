@@ -147,7 +147,7 @@ type Account = #struct {
 Account(owner String, balance Int) => init{ owner; balance; }
 
 type Bank = #struct {
-	accounts ListRef<Account>;
+	accounts ListRef[Account];
 }
 Bank() => init{ accounts = ListRef(Account); }
 

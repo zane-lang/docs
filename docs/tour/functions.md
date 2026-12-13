@@ -180,15 +180,17 @@ Operators are overloaded the same way; see [Types](types.md#operators).
 
 A function itself is not a value, but a **lambda** is: a function declaration
 without its name, which writes its parameter and return types out in full. A
-function type is written as the return type followed by the parameter types in
-`[ ]`: `Int[Int]` takes an `Int` and returns an `Int`.
+function type is written in `[ ]` as the return type, then `|`, then the
+parameter types: `[Int|Int]` takes an `Int` and returns an `Int`. A function
+type with no parameters still writes the `|`, as in `[Unit|]`, because `[Unit]`
+alone is an array literal.
 
 ```zane
 package hello;
 
 import core$;
 
-Int applyTwice(f Int[Int], x Int) => f(f(x));
+Int applyTwice(f [Int|Int], x Int) => f(f(x));
 
 Unit main() {
 	console Console(@program$console);

@@ -121,8 +121,8 @@ declaration must use one of them:
 | `@primitives$Bool` | `bool` |
 | `@primitives$Unit` | `void`, as a result |
 | `@primitives$String` | `zane_bytes`; as a parameter also `const char *` |
-| `@primitives$Array<T, n>` of a scalar | `const T *` |
-| `@primitives$List<T>` of a scalar | `zane_span` |
+| `@primitives$Array[T, n]` of a scalar | `const T *` |
+| `@primitives$List[T]` of a scalar | `zane_span` |
 | a `struct` of scalars, arrays of scalars and such structs | a C `struct` with the same fields in the same order |
 | a foreign handle | a pointer to its C type ([below](#c-objects-behind-handles)) |
 | a function type | a pointer to a C function ([below](#zane-functions-as-c-callbacks)) |
@@ -440,7 +440,7 @@ import core$;
 
 alias F64 = @primitives$F64;
 
-F64 _twice(f F64[F64], x F64) foreign "apply_twice";
+F64 _twice(f [F64|F64], x F64) foreign "apply_twice";
 
 Unit main() {
 	console Console(@program$console);

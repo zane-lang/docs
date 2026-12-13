@@ -118,11 +118,11 @@ import core$;
 Unit main() {
 	console Console(@program$console);
 	runtime Runtime(@program$runtime);
-	args List<String> = runtime:arguments();
+	args List[String] = runtime:arguments();
 	console!print(String(args:size()) + " arguments");
-	i Int(1);
-	i!to(args:size()) {
-		console!print(args[i]);
+	in(args) {
+		(arg);
+		console!print(arg);
 	}
 	return Unit();
 }

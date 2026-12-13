@@ -70,13 +70,13 @@ Float area(this Shape) => match (this) {
 
 Unit main() {
 	console Console(@program$console);
-	shapes List<Shape> = List(Shape);
+	shapes List[Shape] = List(Shape);
 	shapes!push(Shape.circle(Float(1.0)));
 	shapes!push(Shape.rect(Size(Float(2.0), Float(3.0))));
 	shapes!push(Shape.empty(Unit()));
-	i Int(1);
-	i!to(shapes:size()) {
-		console!print(String(shapes[i]:area()));
+	in(shapes) {
+		(shape);
+		console!print(String(shape:area()));
 	}
 	return Unit();
 }
