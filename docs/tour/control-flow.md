@@ -31,7 +31,7 @@ records whether the block ran. Keep that `Bool` to continue the chain with
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 String classify(n Int) {
 	small Bool = if(n < 10) {
@@ -43,8 +43,7 @@ String classify(n Int) {
 	return String("large");
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(classify(Int(5)) + " " + classify(Int(50)) + " " + classify(Int(500)));
 
 	temperature Int(25);
@@ -78,10 +77,9 @@ number, `1` through `count`. The block's binder names that number:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	total Int(0);
 	loop(Int(4)) {
 		(i);
@@ -114,10 +112,9 @@ the call copies none:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	prices List[Int] = List(Int);
 	prices!push(Int(3));
 	prices!push(Int(8));
@@ -146,7 +143,7 @@ from inside the block:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Int firstAbove(values List[Int], limit Int) {
 	loop(values:size()) {
@@ -158,8 +155,7 @@ Int firstAbove(values List[Int], limit Int) {
 	return Int(0);
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	values List[Int] = List(Int);
 	values!push(Int(3));
 	values!push(Int(8));
@@ -184,10 +180,9 @@ record why the pass ends. `do` runs its block once, so a `guard` inside a
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	loop(Int(5)) {
 		(i);
 		guard(i == 3) {
@@ -230,7 +225,7 @@ the subject's fields, in plain sight:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Collatz = struct {
 	n Int;
@@ -238,8 +233,7 @@ type Collatz = struct {
 }
 Collatz(n Int) => init{ n; steps = Int(0); }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	c Collatz(Int(6));
 	c!work(Bool(this Collatz) mut {
 		half Int = this.n / 2;
@@ -270,15 +264,14 @@ the `Duration` `interval` has passed since the timer was last ready.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Countdown = struct {
 	left Int;
 }
 Countdown(left Int) => init{ left; }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	c Countdown(Int(3));
 	c!setInterval(Duration.milliseconds(10), Bool(this Countdown) mut {
 		this.left = this.left - 1;
@@ -318,7 +311,7 @@ block on:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit times(this Int, body @concepts$Block[@primitives$Unit]) {
 	@controlflow$repeat(this, {
@@ -327,8 +320,7 @@ Unit times(this Int, body @concepts$Block[@primitives$Unit]) {
 	return Unit();
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	Int(3):times() {
 		console!print("hip hip");
 	}

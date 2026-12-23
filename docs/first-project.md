@@ -1,6 +1,6 @@
 # Your first project
 
-This page shows how to create and run a program, add the standard library, and then make a library with tests.
+This page shows how to create and run a program, change it, and then make a library with tests.
 
 Before you start, install `zane` and a compiler ([Install Zane](install.md)).
 
@@ -23,31 +23,23 @@ hello/
   .gitignore         lists out/, where builds go
 ```
 
-`zane run` builds the program and runs it, printing `hello world`. The
-generated `main.zn` uses only the compiler's built-in names, such as
-`@primitives$String`, because a new project has no dependencies yet
-([Intrinsics and concepts](tour/intrinsics.md) explains the `@` names).
-
-## Add the standard library
+`zane run` builds the program and runs it, printing `hello world`.
 
 The types you normally write with, such as `Int`, `String`, `List`, and even
-`if`, come from the `core` package of [`std`](https://github.com/zane-lang/std).
-Add it:
+`if`, come from the `core` package of the standard library,
+[`std`](https://github.com/zane-lang/std). `zane init` makes the project
+depend on the newest `std` release, so its packages are ready to import.
 
-```sh
-zane add https://github.com/zane-lang/std --from-source
-```
+## Change the program
 
-`std` publishes no prebuilt objects, so `--from-source` has `zane` compile it
-in your project. Now replace `bin/hello/main.zn` with:
+Replace `bin/hello/main.zn` with:
 
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	name String = String("Zane");
 	console!print("Hello, \%name!");
 
@@ -67,13 +59,13 @@ Hello, Zane!
 ```
 
 and run it again with `zane run`. The first line of every source file names
-its package: here `hello`, the directory under `bin/`. `import core$;` makes
-the names of `core` usable without a prefix. `main` is where the program
-starts. `Console(@program$console)` creates a `Console` from the program's
-console. The language gives the console to the program as `@program$console`
-instead of providing a global, so code that you never give the console to
-cannot print ([Effects](tour/effects.md)). `"\%name"` inserts the value of
-`name` into the string.
+its package: here `hello`, the directory under `bin/`. `import std.core$;`
+imports the package `core` of the dependency `std`, and makes the names that
+`core` declares usable without a prefix. `main` is where the program starts.
+Its parameter `console Console` receives the program's console. The language
+has no global console, so code that `main` never gives the console to cannot
+print ([Effects](tour/effects.md)). `"\%name"` inserts the value of `name`
+into the string.
 
 The [language tour](tour/README.md) explains each of these in turn.
 
@@ -83,7 +75,7 @@ The [language tour](tour/README.md) explains each of these in turn.
 |---|---|
 | `zane check` | Type-checks the project without building it: the fast loop while editing |
 | `zane run` | Builds a program and runs it; arguments after `--` go to the program |
-| `zane build` | Builds every program in `bin/`, optimized, into `out/host/` |
+| `zane build` | Builds every program and plugin in `bin/`, optimized, into `out/host/` |
 | `zane test` | Builds and runs every test package in `test/` |
 | `zane clean` | Deletes `out/` |
 
@@ -97,7 +89,6 @@ A **library** keeps its code in `lib/` and its tests in `test/`:
 ```sh
 zane init shapes --lib --yes
 cd shapes
-zane add https://github.com/zane-lang/std --from-source
 ```
 
 `zane init --lib` creates `lib/shapes/shapes.zn`, the library package
@@ -107,7 +98,7 @@ in `lib/shapes/shapes.zn`:
 ```zane fragment
 package shapes;
 
-import core$;
+import std.core$;
 
 /// A rectangle, by its width and height.
 type Rect = struct {
@@ -130,16 +121,16 @@ uses the library as any other user does, by importing it. Put this in
 ```zane fragment
 package test;
 
-import core$;
+import std.core$;
 import shapes$;
 
 /// Prints each check's result, and counts the checks that fail.
 type Checks = #struct {
-	_console Console;
+	_console &Console;
 	_failed Int;
 }
-Checks() => init{
-	_console = Console(@program$console);
+Checks(console &Console) => init{
+	_console = console;
 	_failed = Int(0);
 }
 
@@ -162,8 +153,8 @@ Unit?@primitives$String finish(this Checks) {
 	return Unit();
 }
 
-Unit?@primitives$String main() {
-	checks Checks();
+Unit?@primitives$String main(console Console) {
+	checks Checks(console);
 	r Rect(Int(3), Int(4));
 	checks!check("area", r:area() == 12);
 	checks!check("not square", ~r:isSquare());
@@ -189,6 +180,7 @@ package writes `1 of the checks failed` to stderr and exits with 1, and
 `zane test` reports the package as failed.
 
 A project can hold library packages, programs and tests together: each
-directory under `bin/` is a program. [Testing](guides/testing.md) covers test
+directory under `bin/` is a program, or a
+[plugin](guides/plugins.md) when it declares no `main`. [Testing](guides/testing.md) covers test
 packages in more depth, and [Projects](guides/projects.md) describes the files
 `zane` keeps in a project.

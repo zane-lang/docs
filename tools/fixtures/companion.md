@@ -24,12 +24,11 @@ c [
 ```zane
 package demo;
 
-import core$;
+import std.core$;
 
 @primitives$I64 _half(x @primitives$I64) foreign "half";
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(String(Int(_half(Int(84)))));
 	return Unit();
 }

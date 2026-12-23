@@ -11,7 +11,7 @@ separated by `?`. `Int?DivError` returns an `Int`, or aborts with a
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type DivError = enum [ byZero ];
 
@@ -22,8 +22,7 @@ Int?DivError divide(a Int, b Int) {
 	return a / b;
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	ok Int = divide(Int(10), Int(2)) ?? Int(0);
 	console!print(String(ok));
 	fallback Int = divide(Int(1), Int(0)) ?? Int(0);
@@ -47,10 +46,9 @@ with `abort Unit();`. `core`'s `parseInt` is such a function:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	n Int = String("42"):parseInt() ?? Int(0);
 	m Int = String("4x"):parseInt() ?? Int(~1);
 	console!print(String(n) + " " + String(m));
@@ -76,7 +74,7 @@ abort value. Every path through the block ends in one of three ways:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type DivError = enum [ byZero, negative ];
 
@@ -103,8 +101,7 @@ Int?DivError percent(a Int, b Int) {
 	return q;
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	shown Int = percent(Int(1), Int(0)) ? e {
 		console!print("failed: " + explain(e));
 		resolve Int(0);
@@ -134,7 +131,7 @@ handler that can fall through:
 // error: so the call needs a `?` or `??` handler
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main() {
 	n Int = String("42"):parseInt();

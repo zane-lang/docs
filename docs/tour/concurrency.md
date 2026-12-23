@@ -12,7 +12,7 @@ the symbol waits until then:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Int fib(n Int) {
 	small Bool = if(n < 2) {
@@ -21,8 +21,7 @@ Int fib(n Int) {
 	return fib(n - 1) + fib(n - 2);
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	a Int = spawn fib(Int(25));
 	b Int = spawn fib(Int(20));
 	console!print(String(a) + " " + String(b));
@@ -48,7 +47,7 @@ calls run:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Tally = struct {
 	sum Int;
@@ -63,8 +62,7 @@ Unit addUpTo(this Tally, n Int) mut {
 	return Unit();
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	left Tally();
 	right Tally();
 	do() {
@@ -84,9 +82,16 @@ The block given to `do` ends only once both spawns are done, so the line
 after the block sees both sums. A lambda captures nothing, so a spawned call
 can reach only what is passed to it.
 
-On a `Runtime`, `runtime!setThreads(Int(4)) ?? Unit();` sets the size of the
-thread pool. `setThreads` aborts for a count below one, so the call needs a
-handler ([Errors](errors.md)).
+Calls that use the console or another
+[capability](effects.md#capabilities) need no lock. When two calls running at
+once reach the same capability and at least one of them writes, they take
+turns. The turn lasts for one call, so another call may print between two
+`print` calls.
+
+When `main` has a parameter `threads Threads`,
+`threads!setThreads(Int(4)) ?? Unit();` sets the size of the thread pool.
+`setThreads` aborts for a count below one, so the call needs a handler
+([Errors](errors.md)).
 
 Spawning a worker, as in `spawn subject!setInterval(…)`, runs the worker beside
 the code after the call. A worker's wait holds back only that worker, and a
@@ -104,16 +109,18 @@ one that computes, so queued work waits for another of the pool's threads
 A **worker pool** runs many workers at once, such as one for each network
 connection. Each worker is an element, which the pool owns, and a step, which
 the pool calls on the element until the step returns `false`. The workers may
-share a state, which only the pool's funnel writes: a step publishes an event,
-and the funnel applies the events one at a time. The scope that holds a pool
-ends once every step has returned `false` and the funnel has applied every
-event. In this program the two workers publish seven events, and the funnel
-prints the sum once it has applied the seventh:
+share a state, which only the pool's **funnel** writes: a step publishes an
+event, and the funnel, a function given to the pool when it is created,
+applies the events to the state one at a time.
+
+`finish(pool)` waits until every step has returned `false` and the funnel has
+applied every event. It then ends the pool and returns the state. In this
+program the two workers publish seven events, whose sum the funnel computes:
 
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Counter = struct {
 	n Int;
@@ -123,39 +130,90 @@ Counter(limit Int) => init{ n = Int(0); limit; }
 
 type Total = struct {
 	sum Int;
-	events Int;
 }
-Total() => init{ sum = Int(0); events = Int(0); }
+Total() => init{ sum = Int(0); }
 
-Unit main() {
-	do() {
-		pool WorkerPool[Counter, Total, Int] = WorkerPool(Counter, Total(), Unit(this Total, n Int) mut {
-			this.sum = this.sum + n;
-			this.events = this.events + 1;
-			if(this.events == 7) {
-				console Console(@program$console);
-				console!print("sum " + String(this.sum));
-			}
-			return Unit();
-		});
-		count [Bool|this Counter, Total, [Unit|Int]] mut = Bool(this Counter, state Total, publish [Unit|Int]) mut {
-			this.n = this.n + 1;
-			publish(this.n);
-			return this.n < this.limit;
-		}
-		pool!start(Counter(3), count);
-		pool!start(Counter(4), count);
+Unit main(console Console) {
+	pool ^WorkerPool[Counter, Total, Int] = WorkerPool(Counter, Total(), Unit(this Total, n Int) mut {
+		this.sum = this.sum + n;
+		return Unit();
+	});
+	count [Bool|this Counter, Total, [Unit|Int]] mut = Bool(this Counter, state Total, publish [Unit|Int]) mut {
+		this.n = this.n + 1;
+		publish(this.n);
+		return this.n < this.limit;
 	}
-	console Console(@program$console);
-	console!print("both workers finished");
+	pool!start(Counter(3), count);
+	pool!start(Counter(4), count);
+	total Total = finish(pool);
+	console!print("sum " + String(total.sum));
 	return Unit();
 }
 ```
 
 ```output
 sum 16
-both workers finished
 ```
+
+`finish` takes ownership of the pool, so `pool` is declared as a roaming
+owner, `^WorkerPool` ([Memory](memory.md#settled-and-roaming-owners)). A pool
+that a program never passes to `finish` ends with the scope that holds it,
+which waits for the workers and the funnel in the same way.
+
+The state may be a reference type, and may then hold a reference to a
+capability. This funnel prints each event as it applies the event:
+
+```zane
+package hello;
+
+import std.core$;
+
+type Counter = struct {
+	n Int;
+	limit Int;
+}
+Counter(limit Int) => init{ n = Int(0); limit; }
+
+type Log = #struct {
+	_console &@capabilities$Console;
+	lines Int;
+}
+Log(console &@capabilities$Console) => init{ _console = console; lines = Int(0); }
+
+Unit write(this Log, n Int) mut {
+	out Console(this._console);
+	out!print("published " + String(n));
+	this.lines = this.lines + 1;
+	return Unit();
+}
+
+Unit main(console @capabilities$Console) {
+	pool ^WorkerPool[Counter, Log, Int] = WorkerPool(Counter, Log(console), Unit(this Log, n Int) mut {
+		this!write(n);
+		return Unit();
+	});
+	count [Bool|this Counter, Log, [Unit|Int]] mut = Bool(this Counter, state Log, publish [Unit|Int]) mut {
+		this.n = this.n + 1;
+		publish(this.n);
+		return this.n < this.limit;
+	}
+	pool!start(Counter(3), count);
+	log Log = finish(pool);
+	out Console(console);
+	out!print(String(log.lines) + " lines");
+	return Unit();
+}
+```
+
+```output
+published 1
+published 2
+published 3
+3 lines
+```
+
+A state may refer to a capability such as `@capabilities$Console`, but not to
+`main`'s own `Console` parameter, because the parameter is a local of `main`.
 
 `pool!start(element, step)`, as in the example, calls the step again as soon
 as the step returns `true`. `pool!start(element, sources, step)` adds a worker
@@ -169,8 +227,9 @@ lists every verb.
 
 - [Concurrency](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md):
   [`spawn`](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md#3-spawn-and-explicit-concurrency),
-  [safety rules](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md#4-safety-rules-under-concurrency)
-  and [worker pools](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md#6-worker-pools)
+  [safety rules](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md#4-safety-rules-under-concurrency),
+  [worker pools](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md#6-worker-pools)
+  and [`finish`](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md#68-finish-ends-a-pool-and-returns-its-state)
 - Where the compiler differs: divergence
   [11](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#11-a-blocking-call-into-c-holds-its-pool-thread)
 - The story behind it: [implicit parallelism without async coloring](https://github.com/zane-lang/spec/blob/main/stories/concurrency.md)

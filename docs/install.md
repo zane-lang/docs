@@ -12,7 +12,7 @@ curl -fsSL https://github.com/zane-lang/zane/releases/latest/download/install.sh
 
 The script checks the download's SHA-256 and writes `~/.local/bin/zane`. To
 install into another directory, set `ZANE_INSTALL_DIR`; to install a particular
-version, pass its tag: `sh -s -- v0.20`.
+version, pass its tag: `sh -s -- v0.26`.
 
 On **Windows x86_64**, in PowerShell:
 
@@ -22,10 +22,12 @@ On **Windows x86_64**, in PowerShell:
 
 The PowerShell script installs into `%LOCALAPPDATA%\Programs\Zane\bin` and
 adds that folder to your user `Path`. To install a particular version or into
-another folder, add `-Version v0.20` or `-InstallDir <folder>` after the
+another folder, add `-Version v0.26` or `-InstallDir <folder>` after the
 command above.
 
-Neither installer needs administrator access. You can also download the
+Both installers also put the newest release of the standard library, `std`, in
+`zane`'s package cache, so that `zane init` can create a project without
+network access. Neither installer needs administrator access. You can also download the
 binaries from the [releases page](https://github.com/zane-lang/zane/releases)
 and read the scripts before running them.
 
@@ -74,7 +76,9 @@ updated by that package manager instead.
 ## Editor support
 
 [`zane-nvim`](https://github.com/zane-lang/zane-nvim) gives Neovim (0.12 or
-newer) syntax highlighting for `.zn` files through Tree-sitter. With
+newer) syntax highlighting for `.zn` files through Tree-sitter, and starts the
+Zane language server, which gives the editor the compiler's error messages,
+hover, go-to-definition, references, rename and completion. With
 [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
@@ -83,8 +87,12 @@ newer) syntax highlighting for `.zn` files through Tree-sitter. With
 
 `zane-nvim` needs nvim-treesitter (`main` branch), the Tree-sitter CLI, a C
 compiler, `curl` and `tar`; the parser installs itself the first time you open
-a Zane file. The `zane-nvim` README lists the other ways to install it and its
+a Zane file. For the language server, `zane-nvim` needs `zane` on the `PATH`.
+The `zane-nvim` README lists the other ways to install it and its
 options.
+
+An editor with a generic language-server client can start the same server with
+the command [`zane lsp`](reference/cli.md#zane-lsp).
 
 For C code in a package, `zane check` writes `compile_commands.json`, which
 clangd reads.

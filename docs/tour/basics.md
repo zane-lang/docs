@@ -14,11 +14,10 @@ they run only as part of a larger program.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 /// The program starts here.
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print("Hello!"); // a statement ends with `;`
 	return Unit();
 }
@@ -30,15 +29,14 @@ Hello!
 
 - `package hello;` names the package the file belongs to. A program's package
   name is the name of the program's directory under `bin/`.
-- `import core$;` brings in the `core` package of the standard library, which
-  declares `Unit`, `Int`, `String`, `Console` and almost everything else on
+- `import std.core$;` imports the package `core` of the standard library, `std`,
+  which declares `Unit`, `Int`, `String`, `Console` and almost everything else on
   these pages. The trailing `$` lets you write the names that `core` declares
   without a `core$` prefix ([Packages](packages.md)).
-- A name that starts with `@`, such as `@program$console`, is supplied by the
-  compiler rather than declared in a package. `@program$console` is the
-  program's console, which `Console(...)` wraps in `core`'s type
-  ([Intrinsics and concepts](intrinsics.md)).
-- A function declaration starts with its return type: `Unit main()` returns
+- `console Console` declares the parameter `console`, of type `Console`. The
+  program passes its console to `main`, and `main` can pass it on
+  ([Effects and capabilities](effects.md)).
+- A function declaration starts with its return type: `Unit main(…)` returns
   `Unit`, the type with only one value, which a function returns when it has
   no meaningful result. Every function returns with `return`.
 - `//` starts a comment, and `///` a documentation comment on the declaration
@@ -53,10 +51,9 @@ gets a value when it is declared:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	width Int = Int(6);  // a type, then `=` and a value
 	height Int(7);       // or the type called with its arguments
 	area Int = width * height;
@@ -93,10 +90,9 @@ also has `I32`, `F32` and the byte `U8` for compact storage.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	a Int(17);
 	b Int(5);
 	console!print(String(a + b) + " " + String(a - b) + " " + String(a * b));
@@ -134,7 +130,7 @@ from `<` and `==`, so a type that defines `+`, `~`, `<` and `==` also gets
 number types: `Float(a)` converts an `Int` to a `Float`, and `Int.truncate(x)`
 converts a `Float` to an `Int`.
 
-An operator can't take two literals as its operands: `2 * 3` has no type to
+An operator other than `==` can't take two literals as its operands: `2 * 3` has no type to
 compute in, so write one operand as `Int(2)`.
 
 ## Strings
@@ -145,10 +141,9 @@ a string, and `\%name` inside a literal inserts the value of a `String` symbol:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	name String = String("Ada");
 	year Int(1843);
 	when String = String(year);
@@ -175,10 +170,9 @@ insert a field or the result of a call, bind it to a symbol first.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	line String = String("  tea, bun, pie  ");
 	items List[String] = line:trim():split(", ");
 	console!print(String(items:size()) + " items: " + items:join(" / "));

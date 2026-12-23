@@ -1,6 +1,6 @@
 # The `zane` command
 
-This page lists every command of `zane` v0.20, with its flags, and the environment variables it reads.
+This page lists every command of `zane` v0.26, with its flags, and the environment variables it reads.
 
 `zane help` prints a short version of the same list. The
 [design document](https://github.com/zane-lang/zane/blob/main/docs/design/cli.md)
@@ -14,7 +14,9 @@ looks for `zane.coda` there and in each directory above.
 
 Creates a project in `dir`, or in the current directory. The directory must
 be empty apart from the files a new repository holds (`.git/`, `README*`,
-`LICENSE*`, `.gitignore`, and similar repository files). In a terminal, `zane init` asks each
+`LICENSE*`, `.gitignore`, and similar repository files). The project depends
+on the newest release of `std`, compiled from source; without network access,
+`zane init` uses the newest `std` in the package cache. In a terminal, `zane init` asks each
 question below; outside a terminal, or with `--yes`, it uses the defaults.
 
 | Flag | Sets | Default |
@@ -23,6 +25,7 @@ question below; outside a terminal, or with `--yes`, it uses the defaults.
 | `--lib` / `--app` | a library (`lib/` and `test/`) or a program (`bin/`) | `--app` |
 | `--version-pattern <pattern>` | the project's version pattern | `v*.+.++` |
 | `--zane-version <tag>` | the compiler to pin | the newest installed, else the newest release |
+| `--no-std` | creates the project without a dependency on `std` | depends on `std` |
 | `--no-git` | skips `git init` | a repository, unless already inside one |
 | `--yes`, `-y` | accepts every default | |
 
@@ -34,24 +37,28 @@ holds C code ([Calling C](../guides/c-interop.md)), it also writes
 
 ### `zane build [program]`
 
-Builds every program in `bin/`, or only the program you name, with
-optimizations, into
-`out/<target>/<name>` (`out/host/<name>` for the host).
+Builds every program and [plugin](../guides/plugins.md) in `bin/`, or only the
+program or plugin you name, with optimizations. `zane` writes a program to
+`out/<target>/<name>` (`out/host/<name>` for the host), and a plugin to the
+same place with the ending of the target's dynamic libraries: `.so`, `.dylib`
+or `.dll`.
 
 | Flag | Effect |
 |---|---|
 | `--target <triple>` | builds for another system, such as `x86_64-windows-gnu`, `x86_64-linux-gnu` or `aarch64-macos` |
-| `-o <file>` | names the output file, when one program is built |
+| `-o <file>` | names the output file, when one program or plugin is built |
 | `--build-argument <arg>` | adds `arg` to the arguments that a call marked `comptime` reads; repeatable |
 
 `zane run`, `zane test` and `zane inspect` take `--build-argument` too, and
-pass it to every compiler run of the program's or test package's own build.
-A dependency's object is compiled without the build's arguments.
+pass it to every compiler run of the program's or test package's own build,
+the packages of dependencies that `zane` compiles from source included. The
+prebuilt objects of a dependency's release are unaffected.
 
 ### `zane run [program] [-- args]`
 
 Builds a program for the host, runs it with `args`, and exits with the
 program's status. In a project with several programs, name the program to run.
+`zane run` refuses a plugin, which has no `main`.
 The program first runs from a quick unoptimized build, and switches to
 optimized code as soon as the optimized build is ready.
 
@@ -68,7 +75,7 @@ Deletes `out/`.
 
 ### `zane inspect <view> [program]`
 
-Prints one of the compiler's views of a program: `cst` and `sst` (the syntax
+Prints one of the compiler's views of a program or plugin: `cst` and `sst` (the syntax
 trees of each source file), `decls` (the program's declarations), `tst` (the
 typed tree), `cgt` and `ll` (the generated code). `decls`, `tst`, `cgt` and
 `ll` take `--optimize`, `--target <triple>` and `--build-argument <arg>` to
@@ -77,7 +84,8 @@ show the code that `zane build` produces.
 ### `zane builds`
 
 Prints the builds that `zane check` checks, as one JSON object on standard
-output, and runs no compiler. Each build has the label `zane check` shows for
+output, without checking them. It may first download the C archives that
+those builds need. Each build has the label `zane check` shows for
 it and the flags `zane check` passes the compiler. The language server runs
 `zane builds` in each project an editor opens, so the editor shows the
 problems `zane check` reports.
@@ -102,19 +110,18 @@ both files together. See
 ### `zane add <url> [tag]`
 
 Depends on the library at `url`, at the library's newest tag or at the tag you
-name, and prints the `import` lines for the library's packages.
+name, and prints the `import` lines for the library's shelves.
 
 | Flag | Effect |
 |---|---|
-| `--as <key>` | records the dependency under `key` instead of the last part of the URL |
+| `--as <key>` | records the dependency under `key`, which its imports start with, instead of the last part of the URL |
 | `--from-source` | compiles the library in the project instead of linking its release; for a library that is already a dependency, switches that dependency to compiling from source |
 | `--test` | adds the library to `test-deps`, which only the test packages use |
-| `--rename <pkg>=<name>` | imports the library's package `pkg` as `name`, or leaves `pkg` out when `name` is `_`; may be repeated |
 
 ### `zane remove <key>`
 
-Stops depending on `key`, and warns about each import that still uses one of
-the dependency's packages.
+Stops depending on `key`, and warns about each `import` and `export` line that
+still starts with `key`.
 
 ### `zane update [key [tag]]`
 
@@ -133,28 +140,26 @@ links `key`'s release again.
 package at `url` that its version pattern marks as interchangeable;
 `zane unremap` links those versions side by side again.
 
-### `zane rename <key> <pkg> <name>` and `zane rename off <key> <pkg>`
-
-`zane rename` imports `key`'s package `pkg` under `name`, or leaves `pkg` out
-when `name` is `_`; `zane rename off` imports `pkg` under its own name again.
-
 ### `zane fetch`
 
-Fetches and prepares everything a build needs, so a later build runs
-offline. `--target <triple>` also fetches what builds for that system need,
-and may be repeated.
+Fetches and prepares everything a build needs, the C archives that packages
+name by URL included, so a later build runs offline. `--target <triple>`
+fetches what builds for that system need. `--build-argument <arg>` prepares
+the dependencies for builds that take `arg`. Both may be repeated.
 
 ### `zane tree`
 
-Prints the resolved dependency graph. `--test` prints the test build's graph,
+Prints the resolved dependency graph, with each library's version, shelves and
+URL. `--test` prints the test build's graph,
 with `test-deps` marked.
 
 ### `zane cache list|path|clean`
 
 `list` shows the package cache, with each cached version's size and the
-builds it is prepared for; `path` prints the cache's directory; `clean`
-empties the cache. `clean --stale` removes only the entries that no build
-uses.
+builds it is prepared for, and the C archives that packages name by URL;
+`path` prints the package cache's directory; `clean` empties the cache and
+removes the C archives. `clean --stale` removes only what interrupted downloads and
+builds left behind.
 
 ## Toolchains and `zane` itself
 
@@ -194,7 +199,7 @@ as `zane version`.
 | Variable | Effect |
 |---|---|
 | `ZANE_COMPILER` | path of a compiler to use instead of the project's pinned one |
-| `ZANE_HOME` | where `zane` keeps toolchains and the package cache; `~/.zane` when unset |
+| `ZANE_HOME` | where `zane` keeps toolchains, the package cache and C archives; `~/.zane` when unset |
 | `NO_COLOR` | when set, progress output has no color |
 | `TERM` | `dumb` turns off the live progress display |
 | `COLUMNS` | the width that progress output is fitted to |

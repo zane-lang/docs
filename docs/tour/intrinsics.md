@@ -1,14 +1,14 @@
 # Intrinsics and concepts
 
-This page explains the names that start with `@`, which the compiler supplies: the storage types and operations that `core` is built on, the concept types of literals and blocks, and the program's console, runtime and filesystem.
+This page explains the names that start with `@`, which the compiler supplies: the storage types and operations that `core` is built on, the concept types of literals and blocks, the intrinsic kinds of type parameters, and the capabilities that `main` receives.
 
 ## What `@` marks
 
-Every name that starts with `@` is an **intrinsic**: a type, an operation or an
-instance that the compiler supplies rather than a package declares. The
+Every name that starts with `@` is an **intrinsic**: a type, a kind or an
+operation that the compiler supplies rather than a package declares. The
 `$` after the namespace separates it from the member, as it does after a
-package name, so `@program$console` is the member `console` of the intrinsic
-namespace `@program$`.
+package name, so `@primitives$String` is the member `String` of the intrinsic
+namespace `@primitives$`.
 
 Zane keeps the language itself small. `Int`, `String`, `+`, `if` and the
 loops are not built into the compiler: the `core` package declares them, in
@@ -37,12 +37,10 @@ Each intrinsic namespace holds one kind of intrinsic:
 | `@operators$` | machine operations on primitives | `add`, `multiply`, `lessThan`, `equal`, `not` |
 | `@math$` | math functions on scalar primitives | square root, rounding, trigonometry, bit operations |
 | `@controlflow$` | the operations that branch, repeat and exit | `branch`, `repeat`, `run`, `exitFromCall`, `work`, `register` |
-| `@runtime$` | the runtime's types | `Console`, `Runtime` |
-| `@filesystem$` | the filesystem's type and its operations | `Filesystem` |
-| `@program$` | the running program's console, runtime and filesystem | `console`, `runtime`, `filesystem` |
+| `@kinds$` | [kinds](generics.md#kinds) of type parameters | `Either`, `Equal` |
+| `@capabilities$` | the types of the program's outside state | `Console`, `Arguments`, `Clock`, `Threads`, `Filesystem` |
 
-Every package reaches every namespace without an import, except `@program$`,
-which only the root package reaches ([Effects and capabilities](effects.md)).
+Every package reaches every namespace without an import.
 
 ## Storage primitives
 
@@ -51,17 +49,17 @@ A **storage primitive** fixes exactly what the machine holds:
 and `@primitives$String` a string's bytes. A primitive has no operators, and
 its few methods, such as `@primitives$String`'s `byteCount`, are intrinsics
 too. A program can use primitives without `core`, calling the machine
-operations directly. The `main.zn` of a new project does so before
-it has any dependency:
+operations directly. The `main.zn` that `zane init --no-std` generates does
+so, because the new project has no dependency:
 
 ```zane
 package hello;
 
 alias I64 = @primitives$I64;
 
-@primitives$Unit main() {
+@primitives$Unit main(console @capabilities$Console) {
 	sum I64 = @operators$add(I64(40), I64(2));
-	@program$console!print(@primitives$String(sum));
+	console!print(@primitives$String(sum));
 	return @primitives$Unit();
 }
 ```
@@ -118,7 +116,7 @@ calls the constructor ([Basics](basics.md)). A concept cannot be stored:
 // error: is never storage
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main() {
 	n @concepts$Int = 3;
@@ -136,7 +134,7 @@ built-in type:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Celsius = struct {
 	degrees Float;
@@ -146,8 +144,7 @@ implicit Celsius(v @concepts$Float) => init{ degrees = Float(v); }
 
 String describe(t Celsius) => String(t.degrees) + " degrees";
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(describe(21.5));
 	return Unit();
 }
@@ -169,7 +166,7 @@ rather than a value that wraps when the program runs:
 // error: is out of range for `@primitives$I32`
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main() {
 	big @primitives$I32 = @primitives$I32(99999999999);
@@ -193,9 +190,8 @@ constructs that are not values:
   on each run. A function that takes a block is expanded at each call site,
   so a block costs nothing at run time, and `if` and loops are ordinary
   functions ([Control flow](control-flow.md)).
-- `Type` marks a type parameter, and `@concepts$Int` a number parameter, as in
-  `Array[T, n @concepts$Int]`: both are values known at compile time
-  ([Generics](generics.md)).
+- `@concepts$Int` marks a number parameter, as in `Array[T, n @concepts$Int]`,
+  whose value is known at compile time ([Generics](generics.md)).
 - `@concepts$Array[T, n]` and `@concepts$Map[K, V]` are the types of
   `[ ]` and `{ }` literals. An array literal carries its element type and
   length, which is how `Array([Int(1), Int(2)])` knows it holds two `Int`s.
@@ -230,23 +226,22 @@ on exactly the same footing. A compiler release therefore fixes the
 language without fixing any library, so `std` versions move independently of
 the compiler ([Projects](../guides/projects.md)).
 
-## The program's console, runtime and filesystem
+## Capabilities
 
-`@runtime$Console` and `@runtime$Runtime` are the runtime's types, and
-`@filesystem$Filesystem` is the filesystem's. `@program$console`,
-`@program$runtime` and `@program$filesystem` are the running program's only
-instances of them. Only the root package, which declares `main`,
-reaches `@program$`, and it passes the console on to the code that may print.
-`Console(@program$console)` wraps the runtime's console in `core`'s `Console`,
-whose methods take `core`'s `String`
-([Effects and capabilities](effects.md)).
+The types in `@capabilities$` stand for the outside state that a program can
+reach. No code can construct them: the program has one instance of each type,
+and `main` receives an instance as a parameter of that type, as the example
+under [Storage primitives](#storage-primitives) receives the console. `core`
+wraps each type in one of its own, such as `Console`, whose methods take
+`core`'s `String`, and `main` can receive the wrapper instead
+([Effects and capabilities](effects.md#capabilities)).
 
 ## Where you write `@` yourself
 
 Most code uses `core`'s types and never names an intrinsic. You write one:
 
-- to reach the console, runtime and filesystem in `main`:
-  `Console(@program$console)`;
+- to declare a type of your own that `main` can receive, whose constructor
+  takes a reference such as `&@capabilities$Console`;
 - as `main`'s abort type, `@primitives$String`, because the program writes
   the abort message itself ([Testing](../guides/testing.md));
 - to take a literal or a block in a parameter of your own:
@@ -262,6 +257,7 @@ Most code uses `core`'s types and never names an intrinsic. You write one:
 - [Syntax](https://github.com/zane-lang/spec/blob/main/spec/syntax.md):
   [intrinsic namespaces](https://github.com/zane-lang/spec/blob/main/spec/syntax.md#27-intrinsic-namespaces),
   [compiler concept types](https://github.com/zane-lang/spec/blob/main/spec/syntax.md#28-compiler-concept-types)
+  [capabilities](https://github.com/zane-lang/spec/blob/main/spec/effects.md#66-the-compilers-capabilities)
   and [the block-argument type](https://github.com/zane-lang/spec/blob/main/spec/syntax.md#212-the-block-argument-type)
 - [Types](https://github.com/zane-lang/spec/blob/main/spec/types.md):
   [literals and their storage primitives](https://github.com/zane-lang/spec/blob/main/spec/types.md#27-literals-and-their-storage-primitives)

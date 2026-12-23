@@ -3,10 +3,9 @@
 ```zane
 package demo;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print("hi");
 	return Unit();
 }
