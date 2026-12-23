@@ -319,16 +319,19 @@ Unit main(console Console) {
 | `ArrayRef[T, n]` | fixed, `n` | elements that stay in place; the container is a reference type |
 | `ListRef[^T]` | grows | owners, moved in and out; the list is a reference type |
 | `ListRef[&T]` | grows | references; the list is a reference type |
+| `ListRef[V]` | grows | values of a value type `V`; the list is a reference type |
 | `Map[K, V]` | grows | values under keys, copied with the map |
 | `MapRef[K, ^V]` | grows | owners under keys; the map is a reference type |
 | `MapRef[K, &V]` | grows | references under keys; the map is a reference type |
+| `MapRef[K, V]` | grows | values of a value type `V` under keys; the map is a reference type |
 | `Set[K]` | grows | distinct values, copied with the set |
 | `Optional[T]` | none or one | a value that may be absent |
 
 `List`, `Array` and `Map` are value types themselves: assigning a list copies
-it with its elements. `ListRef` and `MapRef` state in their type argument
-whether they hold owners or references, such as `ListRef[^Account]` or
-`ListRef[&Account]`. [Memory](memory.md) explains owners and references.
+it with its elements. The type argument of a `ListRef` or a `MapRef` determines
+what the container holds: `ListRef[^Account]` holds owners,
+`ListRef[&Account]` holds references, and `ListRef[Int]` holds copied values.
+[Memory](memory.md) explains owners and references.
 
 Besides starting empty, as `List(Int)` does, a list, an array or a set can be
 built from an array literal, and a map from a map literal,
@@ -364,8 +367,9 @@ grace 85
 
 A map finds a key through the key type's `hash` and `==`, which `Key`
 requires. `core` declares both for `Int`, `I32`, `U8`, `Bool` and `String`,
-and a type of your own becomes a key type when you declare them for it.
-`combineHash` joins the hashes of several fields:
+and a type of your own becomes a key type when you declare them for it. Two
+keys that are equal by `==` must have the same `hash`, or the map may not find
+a key that it holds. `combineHash` joins the hashes of several fields:
 
 ```zane
 package hello;
