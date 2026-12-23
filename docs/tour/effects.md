@@ -22,11 +22,13 @@ deep the calls it makes go.
 The body of `main` is the exception. `main` is the program's **entry point**,
 which the operating system calls, and its body may also write the console and
 the other outside state that its parameters hold. That is why `main`, a
-function, can print. The exception covers only the body of `main` itself, and
-not the functions that `main` calls.
+function, can print. The functions that a [plugin](../guides/plugins.md)
+exports are entry points too, which a host program calls, and follow the same
+rule. The exception covers only the body of the entry point itself, and not
+the functions that the entry point calls.
 
-The compiler enforces these limits. It rejects a function other than `main`
-that tries to write a parameter:
+The compiler enforces these limits. In a function that is not
+an entry point, a write to a parameter is an error:
 
 ```zane error
 // error: is a parameter, which is read-only

@@ -274,8 +274,9 @@ which Zane ignores. C keeps the object at its address until then, because Zane
 never moves it.
 
 A `mut` foreign method may change the handle's object, and C receives a
-writable pointer for it. In every other position C receives a `const` pointer,
-and the compiler checks that the header declares the pointer that way:
+writable pointer for it. In every other position C receives a `const` pointer
+to the object of a handle such as `Hasher`, and the compiler checks that the
+header declares the pointer that way:
 
 ```c file=hasher.h
 #include <zane_ffi.h>
@@ -443,7 +444,9 @@ Such an **outside handle** belongs to the capability. A method on the handle,
 such as `write`, reads and writes the state of that one handle, so calls on two
 different files can run at the same time. When the C code behind two handles
 shares state, declare the verbs that reach the shared state as methods on the
-capability, and pass the handles as parameters.
+capability, and pass the handles as parameters. A `mut` method on the
+capability may change the objects of such parameters, so C receives a writable
+pointer for each of them. A method without `mut` passes `const` pointers.
 
 ## Zane functions as C callbacks
 
@@ -483,7 +486,8 @@ Unit main(console Console) {
 ```
 
 A callback takes and returns scalars, `Bool`, C-compatible structs and `Unit`,
-and may also take strings, lists, arrays and handles.
+and may also take strings, lists, arrays and handles. An outside handle, such
+as `File` above, can't be a parameter of a callback.
 
 ### Callbacks that change state
 
@@ -555,9 +559,24 @@ as one that prints, and a callback that declares the context of a `mut`
 foreign method. While one such callback runs, C starts no other. C may call
 every other callback from several threads at once.
 
+A foreign method on a capability holds the state of the capability until the
+method returns, but a callback of that method may use the same state without
+waiting. While a callback that reaches a capability runs, the C code of the
+foreign call must therefore not read or write the outside state that the call
+holds, on any thread.
+
 Each time a callback uses a capability, it takes a turn of its own. So other
 code of the program can print while an event loop in C waits for its next
 event, although the loop's callback prints too.
+
+The turns have one gap, when C runs a callback on a thread that C created. The
+compiler's runtime does not know which foreign call such a callback belongs to,
+so the callback waits for no running foreign call that received a function
+value. When two such calls run at once and reach the same state, the callback
+of one can overlap the C code of the other (compiler
+[divergence 29](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#29-an-access-from-a-thread-c-made-may-overlap-a-call-that-is-not-suspended)).
+A binding avoids the overlap by running its callbacks on the thread that made
+the foreign call.
 
 ## Build settings: `c.coda`
 
@@ -649,9 +668,11 @@ for clangd, so your editor sees the same headers and macros as the build
 The compiler builds its guarantees on the foreign verbs' signatures, so a C
 function reached through a foreign verb must:
 
-- touch outside state only through a method on a capability, and write it
-  only in a `mut` method;
-- write only its `mut` subject, its own C memory and the bytes
+- touch outside state only through a method on a capability, on an outside
+  handle, or on a context that holds a reference to one of them, and write
+  outside state only in a `mut` method;
+- write only the C object of its `mut` subject, the outside handles that a
+  `mut` method on a capability receives, its own C memory and the bytes
   `zane_bytes_alloc` gives it, never a view, a context or a `const` handle;
 - keep no view, callback, context or pointer that Zane lent it after the call returns;
 - be safe to call from several threads at once when it touches no capability,
@@ -659,6 +680,8 @@ function reached through a foreign verb must:
 - call the callbacks that touch a capability or declare the context of a `mut`
   foreign method one at a time, and every callback only while the foreign call
   runs;
+- leave the outside state that the foreign call holds alone while a callback
+  that touches a capability runs;
 - return normally, without `longjmp` or exiting the process.
 
 A C function that breaks one of these rules gives the program no defined

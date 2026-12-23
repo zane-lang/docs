@@ -52,7 +52,8 @@ or `.dll`.
 `zane run`, `zane test` and `zane inspect` take `--build-argument` too, and
 pass it to every compiler run of the program's or test package's own build,
 the packages of dependencies that `zane` compiles from source included. The
-prebuilt objects of a dependency's release are unaffected.
+prebuilt objects of a dependency's release are unaffected. A `comptime` call in
+such a dependency can read every build argument, so pass no secret in one.
 
 ### `zane run [program] [-- args]`
 

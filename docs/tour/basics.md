@@ -130,8 +130,10 @@ from `<` and `==`, so a type that defines `+`, `~`, `<` and `==` also gets
 number types: `Float(a)` converts an `Int` to a `Float`, and `Int.truncate(x)`
 converts a `Float` to an `Int`.
 
-An operator other than `==` can't take two literals as its operands: `2 * 3` has no type to
-compute in, so write one operand as `Int(2)`.
+Only `==` and `~=` can take two literals as their operands, and both literals
+must be of one sort: `1 == 2` compiles, and `1 == 1.0` is an error. For the
+other operators, `2 * 3` has no type to compute in, so write one operand as
+`Int(2)`.
 
 ## Strings
 

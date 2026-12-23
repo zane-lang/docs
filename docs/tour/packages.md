@@ -200,13 +200,15 @@ Chess.version Int(3);
 ```
 
 An import of `banner` states the arguments. `banner[chess$Chess]` is the full
-name of one package, as `List[Int]` is the full name of one type:
+name of one package, as `List[Int]` is the full name of one type. The file also
+imports `chess`, because the argument names a type of that package:
 
 ```zane fragment
 package hello;
 
 import std.core$;
 import banner[chess$Chess] as chessBanner;
+import chess;
 
 Unit main(console Console) {
 	console!print(chessBanner$title());   // prints `Chess v3`
