@@ -58,8 +58,9 @@ result, so the compiler is free to run it in parallel or ahead of time.
 
 Printing, like any interaction with the world outside the program, goes
 through a **capability**: an object whose methods reach that outside state.
-Capabilities are never global. `main` receives them as its parameters, and all
-other code gets a capability only when a caller passes it.
+Capabilities are never global. An entry point, such as `main`, receives them as
+its parameters, and all other code gets a capability only when a caller passes
+it.
 
 `core` declares a type for each capability of the compiler:
 
