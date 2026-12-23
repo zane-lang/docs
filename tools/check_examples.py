@@ -359,12 +359,16 @@ def executable(cmd):
 def make_template(zane, root, std=None, std_tag=None, env=None, compiler=None):
     """Create the template project once; returns its directory.
 
+    `zane init` on its own adds the newest `std` release, and `zane add` then
+    refuses to change that version, so the template starts with `--no-std` and
+    `zane add` adds the pinned `std`.
+
     `zane init` pins the newest installed compiler, so when `compiler` is given
     and `zane init` pinned another one, `zane toolchain update` moves the
     template to `compiler`. The update queries the GitHub API for the release, so
     it runs only when the pin differs.
     """
-    rc, out, err = run([zane, "init", "tmpl", "--yes"], root, env)
+    rc, out, err = run([zane, "init", "tmpl", "--no-std", "--yes"], root, env)
     if rc:
         sys.exit("zane init failed:\n" + (out + err))
     proj = Path(root) / "tmpl"

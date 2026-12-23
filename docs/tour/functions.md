@@ -11,7 +11,7 @@ after `=>`:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Int square(x Int) => x * x;
 
@@ -20,8 +20,7 @@ Int sumOfSquares(a Int, b Int) {
 	return total;
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(String(sumOfSquares(Int(3), Int(4))));
 	console!print(String(square(9)));
 	return Unit();
@@ -51,7 +50,7 @@ package scope, like any other function:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Counter = struct {
 	count Int;
@@ -67,8 +66,7 @@ Unit add(this Counter, amount Int) mut {
 	return Unit();
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	c Counter();
 	c!add(Int(5));
 	c!add(2);
@@ -91,7 +89,7 @@ shows whether the subject may change. Using the wrong marker is an error:
 // error: is a `mut` method, so it is called with `!`
 package hello;
 
-import core$;
+import std.core$;
 
 type Counter = struct {
 	count Int;
@@ -117,7 +115,7 @@ subject is written as `Int(4)`:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Bool isEven(this Int) => (this / 2) * 2 == this;
 
@@ -126,8 +124,7 @@ Unit double(this Int) mut {
 	return Unit();
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	n Int(21);
 	n!double();
 	even Bool = n:isEven();
@@ -152,14 +149,13 @@ compiler picks the overload whose parameter types fit the call's arguments:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 String describe(n Int) => String("a number");
 String describe(s String) => String("some text");
 String describe(a Int, b Int) => String("two numbers");
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(describe(Int(1)));
 	console!print(describe(String("x")));
 	console!print(describe(Int(1), Int(2)));
@@ -188,12 +184,11 @@ alone is an array literal.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Int applyTwice(f [Int|Int], x Int) => f(f(x));
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	// A lambda-variable: the name, then the lambda.
 	square Int(x Int) => x * x;
 	console!print(String(applyTwice(square, Int(3))));

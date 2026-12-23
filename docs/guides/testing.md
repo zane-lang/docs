@@ -57,22 +57,24 @@ package, it exits with that package's status.
 ## Writing checks
 
 Each test package reports its results in its own way. The helper below prints
-the result of each check and counts the checks that fail. Its `finish` method
+the result of each check and counts the checks that fail. It holds a reference
+to the console that `main` receives
+([Effects and capabilities](../tour/effects.md)). Its `finish` method
 aborts when any check failed, and `main` passes that abort on, so a failed
 check fails the test package. For example, as `test/shapes/main.zn`:
 
 ```zane
 package test;
 
-import core$;
+import std.core$;
 
 /// Prints each check's result, and counts the checks that fail.
 type Checks = #struct {
-	_console Console;
+	_console &Console;
 	_failed Int;
 }
-Checks() => init{
-	_console = Console(@program$console);
+Checks(console &Console) => init{
+	_console = console;
 	_failed = Int(0);
 }
 
@@ -95,8 +97,8 @@ Unit?@primitives$String finish(this Checks) {
 	return Unit();
 }
 
-Unit?@primitives$String main() {
-	checks Checks();
+Unit?@primitives$String main(console Console) {
+	checks Checks(console);
 	values List[Int] = List(Int);
 	values!push(Int(3));
 	checks!check("one element", values:size() == 1);
@@ -126,6 +128,13 @@ ok   first is 3
 
 A testing library added with `zane add <url> --test` can provide richer
 checks; `zane` only runs the programs and reads their exit status.
+
+## Testing exported functions
+
+A library that a [plugin](plugins.md) exports can be tested without a host. A
+test package may carry `export` lines, such as `export gain;`, and hold C code
+([Calling C](c-interop.md)). The C code of the test package then calls the
+library's exported functions by their C names.
 
 ## In the spec
 

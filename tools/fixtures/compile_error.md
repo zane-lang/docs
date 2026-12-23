@@ -3,7 +3,7 @@
 ```zane
 package demo;
 
-import core$;
+import std.core$;
 
 Unit main() {
 	x Int = Int(1)

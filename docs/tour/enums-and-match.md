@@ -9,7 +9,7 @@ An `enum` is a closed set of named values that carry nothing else:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Color = enum [ red, green, blue ];
 
@@ -19,8 +19,7 @@ String name(c Color) => match (c) {
 	blue => String("blue");
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	c Color = Color.green;
 	console!print(name(c));
 	console!print(name(Color.blue));
@@ -48,7 +47,7 @@ naming a case and passing the case's payload:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Size = struct {
 	w Float;
@@ -68,8 +67,7 @@ Float area(this Shape) => match (this) {
 	empty => Float(0.0);
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	shapes List[Shape] = List(Shape);
 	shapes!push(Shape.circle(Float(1.0)));
 	shapes!push(Shape.rect(Size(Float(2.0), Float(3.0))));
@@ -120,7 +118,7 @@ so `Color.red` names a member and `Color.warm()` calls a constructor:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Color = enum [ red, green, blue ];
 
@@ -144,8 +142,7 @@ Bool isRed(c Color) => match (c) {
 	[green, blue] => Bool(false);
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	plain Color();
 	warm Color.warm();
 	console!print(String(isRed(plain)) + " " + String(isRed(warm)));
@@ -170,7 +167,7 @@ depends on a combination of values:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Light = enum [ red, yellow, green ];
 type Mode = enum [ normal, night ];
@@ -182,8 +179,7 @@ String action(light Light, mode Mode) => match (light, mode) {
 	green, [normal, night] => String("go");
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(action(Light.yellow, Mode.night));
 	console!print(action(Light.green, Mode.normal));
 	return Unit();
@@ -205,15 +201,14 @@ can fail does:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Reading = variant {
 	celsius Float;
 	missing Unit;
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	good Reading = Reading.celsius(Float(21.5));
 	bad Reading = Reading.missing(Unit());
 	console!print(String(good.celsius ?? Float(0.0)));
@@ -235,7 +230,7 @@ A variant may contain itself. Here a `Countdown` is either `done` or one
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Countdown = variant {
 	more Countdown;
@@ -247,8 +242,7 @@ Int length(c Countdown) => match (c) {
 	done => Int(0);
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	three Countdown = Countdown.more(Countdown.more(Countdown.more(Countdown.done(Unit()))));
 	console!print(String(length(three)));
 	return Unit();
@@ -268,7 +262,7 @@ map gives the new member a value too:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Color = enum [ red, green, blue ];
 
@@ -278,8 +272,7 @@ Color.hex String {
 	blue = "#0000ff";
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	c Color = Color.blue;
 	console!print(c.hex);
 	console!print(Color.red.hex);

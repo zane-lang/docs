@@ -29,7 +29,7 @@ makes a reference to the object:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Account = #struct {
 	owner String;
@@ -48,8 +48,7 @@ type Teller = #struct {
 }
 Teller(desk &Account) => init{ desk; }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	alice Account(String("Alice"), Int(100));
 	view &Account = alice;
 	teller Teller(alice);
@@ -76,7 +75,7 @@ reference to places that outlive the owner:
 // error: is a value type, so its member
 package hello;
 
-import core$;
+import std.core$;
 
 type Account = #struct {
 	balance Int;
@@ -101,7 +100,7 @@ its owner, so a reference can never dangle:
 // error: whose block ends before
 package hello;
 
-import core$;
+import std.core$;
 
 type Account = #struct {
 	balance Int;
@@ -132,13 +131,13 @@ point at the wrong place. So an owner is either:
 - **roaming**: written `^T`, such as `spare ^Account = …`. It may move, and
   nothing refers to it.
 
-Moving a roaming owner into a settled place settles it. Elements of a
-`ListRef` are roaming, since growing a list moves them:
+Moving a roaming owner into a settled place settles it. The elements of a
+`ListRef[^Account]` are roaming owners, since growing a list moves them:
 
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Account = #struct {
 	owner String;
@@ -147,9 +146,9 @@ type Account = #struct {
 Account(owner String, balance Int) => init{ owner; balance; }
 
 type Bank = #struct {
-	accounts ListRef[Account];
+	accounts ListRef[^Account];
 }
-Bank() => init{ accounts = ListRef(Account); }
+Bank() => init{ accounts = ListRef(^Account); }
 
 /// The `^Account` parameter takes ownership of the account.
 Unit open(this Bank, account ^Account) mut {
@@ -160,8 +159,7 @@ Unit open(this Bank, account ^Account) mut {
 /// A reference-type parameter without `^` or `&` borrows its argument for the call.
 Int balanceOf(a Account) => a.balance;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	bank Bank();
 	bob ^Account = Account(String("Bob"), Int(7));
 	bank!open(bob);
@@ -177,9 +175,11 @@ Unit main() {
 7
 ```
 
-A `ListRef` may hold references instead of owners: a `ListRef[&Account]`
-lists accounts that settled owners elsewhere keep, and its `push` takes a
-reference as an `&Account` parameter does.
+A `ListRef` may hold references instead of owners: a `ListRef[&Account]`,
+created with `ListRef(&Account)`, lists accounts that settled owners elsewhere
+keep, and its `push` takes a reference as an `&Account` parameter does. The
+`^` or `&` is required: `ListRef[Account]` is an error, because it does not
+determine whether the list owns its accounts.
 
 Once `bob` has been moved into the bank, it is **spent**: using it again is an
 error, until a new value is stored in it.
@@ -188,7 +188,7 @@ error, until a new value is stored in it.
 // error: is spent until a store refills it
 package hello;
 
-import core$;
+import std.core$;
 
 type Account = #struct {
 	balance Int;
@@ -214,7 +214,7 @@ A settled owner cannot be moved at all; an owner that is to move is declared
 // error: is a settled owner
 package hello;
 
-import core$;
+import std.core$;
 
 type Account = #struct {
 	balance Int;

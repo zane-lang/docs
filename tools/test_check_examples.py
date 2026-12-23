@@ -219,7 +219,7 @@ class OutputAndPins(unittest.TestCase):
             fake.chmod(0o755)
             ce.make_template(str(fake), d, compiler="v0.40")
             calls = log.read_text(encoding="utf-8").splitlines()
-            self.assertEqual(calls[0], "init tmpl --yes")
+            self.assertEqual(calls[0], "init tmpl --no-std --yes")
             self.assertEqual(calls[1], "toolchain update v0.40")
 
     def test_template_already_on_the_pinned_compiler_is_not_updated(self):

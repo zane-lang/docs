@@ -50,14 +50,13 @@ the C function's symbol:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 @primitives$I64 _checksum(data @primitives$String) foreign "checksum";
 
 Int checksum(text String) => Int(_checksum(text));
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(String(checksum("hello")));
 	return Unit();
 }
@@ -105,8 +104,12 @@ package hello;
 
 A foreign verb may be a function, a method or a `mut` method. A method's
 subject is the C function's first parameter, and the remaining parameters
-follow in order. A foreign verb is never a constructor, an operator or a
-generic function, and it takes no block.
+follow in order. The subject must be of a reference type: a
+[handle](#c-objects-behind-handles), a
+[capability](#outside-state-is-a-capability), or a
+[context](#callbacks-that-change-state) for callbacks. A foreign verb is never
+a constructor or an operator, and it takes no block. Only the type of its
+context may contain type parameters.
 
 ## Types that cross
 
@@ -115,6 +118,7 @@ declaration must use one of them:
 
 | Zane type | C type |
 |---|---|
+| `@primitives$U8` | `uint8_t`, `int8_t`, `char`, `signed char`, `unsigned char` |
 | `@primitives$I32` | `int32_t`, `uint32_t`, `int`, `unsigned`; narrower integers such as `uint8_t`, `int16_t` and `char` |
 | `@primitives$I64` | `int64_t`, `uint64_t`, `long long`, and `size_t`, `ptrdiff_t`, `intptr_t` on 64-bit targets |
 | `@primitives$F32`, `@primitives$F64` | `float`, `double` |
@@ -122,8 +126,8 @@ declaration must use one of them:
 | `@primitives$Unit` | `void`, as a result |
 | `@primitives$String` | `zane_bytes`; as a parameter also `const char *` |
 | `@primitives$Array[T, n]` of a scalar | `const T *` |
-| `@primitives$List[T]` of a scalar | `zane_span` |
-| a `struct` of scalars, arrays of scalars and such structs | a C `struct` with the same fields in the same order |
+| `@primitives$List[T]` of scalars or of such structs | `zane_span` |
+| a `struct` of scalars, arrays of scalars, lists and such structs | a C `struct` with the same fields in the same order |
 | a foreign handle | a pointer to its C type ([below](#c-objects-behind-handles)) |
 | a function type | a pointer to a C function ([below](#zane-functions-as-c-callbacks)) |
 
@@ -133,6 +137,12 @@ whose size differs between targets, such as `long` or `wchar_t`, and a
 variadic function such as `printf`, have no Zane counterpart. Your package
 reaches them through a small C function of its own that takes and returns the
 types above.
+
+A Zane `struct` that holds a list crosses only where a list does. An array
+crosses only when its elements are scalars (compiler
+[divergence 26](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#26-an-array-of-c-compatible-value-types-does-not-cross-into-c)),
+so pass structs to C in an `@primitives$List` rather than an
+`@primitives$Array`.
 
 A value `struct` whose fields are all scalars crosses as a copy laid out as
 the C `struct`:
@@ -157,7 +167,7 @@ vec2 vec2_scale(vec2 v, double factor) {
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Vec2 = struct {
 	x @primitives$F64;
@@ -168,8 +178,7 @@ Vec2(x @primitives$F64, y @primitives$F64) => init{ x; y; }
 
 Vec2 _scale(v Vec2, factor @primitives$F64) foreign "vec2_scale";
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	v Vec2 = _scale(Vec2(Float(1.5), Float(2.5)), Float(2.0));
 	console!print(String(Float(v.x)) + ", " + String(Float(v.y)));
 	return Unit();
@@ -227,14 +236,13 @@ zane_bytes shout(zane_bytes text) {
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 @primitives$String _shout(text @primitives$String) foreign "shout";
 
 String shout(text String) => String(_shout(text));
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(shout("hello"));
 	return Unit();
 }
@@ -260,12 +268,15 @@ type Hasher = #handle{ cType = "hasher"; free = "hasher_free"; }
 A handle is a reference type with one owner, like a `#struct`
 ([Memory](../tour/memory.md)). A foreign verb that returns a pointer to the C
 type makes a new handle, and when the handle's owner is destroyed, Zane calls
-the `free` function on the pointer, exactly once. C keeps the object at its
-address until then, because Zane never moves it.
+the `free` function on the pointer, exactly once. Every handle type names a
+`free` function, which takes the pointer and returns `void` or an integer,
+which Zane ignores. C keeps the object at its address until then, because Zane
+never moves it.
 
 A `mut` foreign method may change the handle's object, and C receives a
-writable pointer for it. In every other position C receives a `const` pointer,
-and the compiler checks that the header declares the pointer that way:
+writable pointer for it. In every other position C receives a `const` pointer
+to the object of a handle such as `Hasher`, and the compiler checks that the
+header declares the pointer that way:
 
 ```c file=hasher.h
 #include <zane_ffi.h>
@@ -300,7 +311,7 @@ void hasher_free(hasher *h) { free(h); }
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Hasher = #handle{ cType = "hasher"; free = "hasher_free"; }
 
@@ -308,8 +319,7 @@ type Hasher = #handle{ cType = "hasher"; free = "hasher_free"; }
 @primitives$Unit _add(this Hasher, data @primitives$String) mut foreign "hasher_add";
 @primitives$I64 _sum(this Hasher) foreign "hasher_sum";
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	h Hasher = _hasher();
 	h!_add(String("hel"));
 	h!_add(String("lo"));
@@ -327,9 +337,9 @@ pointer. One that declares `@primitives$Unit` as its abort type, such as
 `^Hasher?@primitives$Unit _hasher() foreign "hasher_new";`, aborts instead,
 and the caller handles the abort as [Errors](../tour/errors.md) describes.
 
-Two more fields of `#handle` cover the remaining cases:
+Two further cases have their own rules:
 
-- `set = "name"` names a **setter**, a C function that takes two pointers to
+- The field `set = "name"` of `#handle` names a **setter**, a C function that takes two pointers to
   the C type, releases the first object's contents and moves the second
   object's into it. Assigning a new handle to a settled owner calls the
   setter, so the object stays at its address. Without a setter, an assignment
@@ -350,11 +360,12 @@ cheap as Zane code: the compiler compiles the C from source and can evaluate
 it as the target would.
 
 C that reaches outside the program, such as a file, the clock or a variable
-that the next call reads, declares its reach with a **foreign capability**: a handle type
-without a `free` function, whose value refers to a C global. The root package
-gets one with a **foreign variable**, a declaration that names the global in
-place of an initializer. A method on the capability reads outside state, and a
-`mut` method writes it:
+that the next call reads, declares its reach with a **foreign capability**: a
+type declared with `#extern`, which names a C type and a C global of that
+type. The global is the only value of the type. A program receives a foreign
+capability as a parameter of `main`, as it receives the console
+([Effects and capabilities](../tour/effects.md#capabilities)). A method on the
+capability reads outside state, and a `mut` method writes it:
 
 ```c file=counter.h
 #include <zane_ffi.h>
@@ -377,15 +388,13 @@ int64_t counter_next(counter *c) { return ++c->count; }
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-type Counter = #handle{ cType = "counter"; }
+type Counter = #extern{ cType = "counter"; global = "the_counter"; }
 
 @primitives$I64 _next(this Counter) mut foreign "counter_next";
 
-Unit main() {
-	console Console(@program$console);
-	counter Counter foreign "the_counter";
+Unit main(console Console, counter Counter) {
 	console!print(String(Int(counter!_next())));
 	console!print(String(Int(counter!_next())));
 	console!print(String(Int(counter!_next())));
@@ -410,11 +419,34 @@ three times.
 Only the author of a binding can get this right, and no diagnostic reports the
 mistake.
 
-Only the root package declares foreign variables. A library package that
-needs a capability receives one, as it receives the console
-([Effects and capabilities](../tour/effects.md)). A handle made by a `mut`
-method on a capability, such as an open file, is part of that outside state,
-and only methods on the capability may use it.
+When a static initializer cannot set the global up, the field `init` of
+`#extern` names a **start-up function**, such as `init = "counter_init"`. The
+function takes a pointer to the C type and returns `void`. The program calls
+the start-up function once before `main` starts, when `main` receives the
+capability. A start-up function cannot report a failure, so it records the
+failure in the global, and a method on the capability returns the recorded
+failure. The program calls no function to release the global: a package whose
+start-up function acquires a resource, such as a device, gives the capability a
+`mut` method that releases the resource, and `main` calls the method before it
+returns.
+
+A `mut` method on a capability may make a handle, such as an open file:
+
+```zane fragment
+type Files = #extern{ cType = "files"; global = "the_files"; }
+type File = #handle{ cType = "file"; free = "file_close"; }
+
+^File open(this Files, path @primitives$String) mut foreign "files_open";
+@primitives$Unit write(this File, data @primitives$String) mut foreign "file_write";
+```
+
+Such an **outside handle** belongs to the capability. A method on the handle,
+such as `write`, reads and writes the state of that one handle, so calls on two
+different files can run at the same time. When the C code behind two handles
+shares state, declare the verbs that reach the shared state as methods on the
+capability, and pass the handles as parameters. A `mut` method on the
+capability may change the objects of such parameters, so C receives a writable
+pointer for each of them. A method without `mut` passes `const` pointers.
 
 ## Zane functions as C callbacks
 
@@ -436,14 +468,13 @@ double apply_twice(double (*f)(double), double x) { return f(f(x)); }
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 alias F64 = @primitives$F64;
 
 F64 _twice(f [F64|F64], x F64) foreign "apply_twice";
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	half F64(x F64) => @operators$divide(x, F64(2.0));
 	console!print(String(Float(_twice(half, Float(10.0)))));
 	return Unit();
@@ -455,15 +486,97 @@ Unit main() {
 ```
 
 A callback takes and returns scalars, `Bool`, C-compatible structs and `Unit`,
-and may also take strings, lists, arrays and data handles. What the Zane
-function reads and writes counts as what the foreign call reads and writes.
+and may also take strings, lists, arrays and handles. An outside handle, such
+as `File` above, can't be a parameter of a callback.
 
-C may call a callback that touches no capability from several threads at
-once. The callbacks of one foreign call that read or write capability-backed
-state, such as one that prints, C calls one at a time: while one of them runs,
-C starts no other call to any of them. The compiler orders the foreign call
-as a whole against other accesses to that state, but it sees none of the
-calls C makes inside it.
+### Callbacks that change state
+
+A Zane lambda captures nothing, so a callback reaches the program's objects
+only through its parameters. C libraries usually provide a pointer for that
+purpose, often named `userdata` or `context`: the caller passes the pointer,
+and C passes it back to each callback. In Zane, that pointer is the subject of
+the foreign method. A subject whose type is a `#struct` or `#variant` is a
+**context**, which C receives as a `void *`:
+
+```c file=each.h
+#include <zane_ffi.h>
+
+void each_word(void *context, zane_bytes text, void (*on_word)(void *context, zane_bytes word));
+```
+
+```c file=each.c
+#include "each.h"
+
+void each_word(void *context, zane_bytes text, void (*on_word)(void *context, zane_bytes word)) {
+	size_t start = 0;
+	for (size_t i = 0; i <= text.size; i++) {
+		if (i == text.size || text.data[i] == ' ') {
+			if (i > start) on_word(context, (zane_bytes){ text.data + start, i - start });
+			start = i + 1;
+		}
+	}
+}
+```
+
+```zane
+package hello;
+
+import std.core$;
+
+type Words = #struct {
+	list List[String];
+}
+Words() => init{ list = List(String); }
+
+@primitives$Unit _each(this Words, text @primitives$String, onWord [@primitives$Unit|this Words, @primitives$String] mut) mut foreign "each_word";
+
+Unit main(console Console) {
+	words Words();
+	words!_each(String("to be or not"), @primitives$Unit(this Words, word @primitives$String) mut {
+		this.list!push(String(word));
+		return @primitives$Unit();
+	});
+	console!print(String(words.list:size()) + " words: " + words.list:join(", "));
+	return Unit();
+}
+```
+
+```output
+4 words: to, be, or, not
+```
+
+The callback declares the same subject as the foreign method, `this Words`,
+and may change it, `mut`, only when the foreign method is `mut`. C never reads
+or writes through the pointer, and only passes it back to the callbacks. When
+the context holds a reference to a capability in a field, the foreign method
+may read that capability, and a `mut` foreign method may write it.
+
+### Callbacks and threads
+
+C may call a callback from any thread while the foreign call runs. Two kinds
+of callback C calls one at a time: a callback that reaches a capability, such
+as one that prints, and a callback that declares the context of a `mut`
+foreign method. While one such callback runs, C starts no other. C may call
+every other callback from several threads at once.
+
+A foreign method on a capability holds the state of the capability until the
+method returns, but a callback of that method may use the same state without
+waiting. While a callback that reaches a capability runs, the C code of the
+foreign call must therefore not read or write the outside state that the call
+holds, on any thread.
+
+Each time a callback uses a capability, it takes a turn of its own. So other
+code of the program can print while an event loop in C waits for its next
+event, although the loop's callback prints too.
+
+The turns have one gap, when C runs a callback on a thread that C created. The
+compiler's runtime does not know which foreign call such a callback belongs to,
+so the callback waits for no running foreign call that received a function
+value. When two such calls run at once and reach the same state, the callback
+of one can overlap the C code of the other (compiler
+[divergence 29](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#29-an-access-from-a-thread-c-made-may-overlap-a-call-that-is-not-suspended)).
+A binding avoids the overlap by running its callbacks on the thread that made
+the foreign call.
 
 ## Build settings: `c.coda`
 
@@ -494,12 +607,11 @@ int64_t scale(int64_t x) { return x * SCALE; }
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 @primitives$I64 _scale(x @primitives$I64) foreign "scale";
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(String(Int(_scale(Int(14)))));
 	return Unit();
 }
@@ -516,8 +628,24 @@ The settings are:
 | `source` | a path or pattern, such as `vendor/*.c` | more C sources, such as a vendored library's |
 | `include` | a directory | a directory the C compiler searches for headers |
 | `define` | `NAME` or `NAME=VALUE` | a macro defined for every C source of the package |
-| `archive` | a path | a prebuilt static library linked with the package |
-| `system` | a library name, such as `m` | a library of the target system linked with the program |
+| `archive` | a path or an `https` URL | a prebuilt static library linked with the package |
+| `system` | a library name, such as `m` | a library of the target system linked with the program; on an Apple target also a framework, such as `Cocoa` |
+
+An `archive` URL ends in `#sha256=` and the SHA-256 of the file, and stands in
+quotes, because `#` starts a comment in a `.coda` file:
+
+```coda
+c [
+    setting  value                                                      target
+    archive  "https://example.org/linux/libengine.a#sha256=4f2a…"       x86_64-*-linux-*
+    archive  "https://example.org/macos/libengine.a#sha256=91c0…"       aarch64-apple-*
+    system   Cocoa                                                      *-apple-*
+]
+```
+
+`zane` downloads the archive before the first build that needs it, refuses a
+file with another hash, and keeps the file in the cache that all projects share
+([Projects](projects.md#versions)).
 
 Every path stays inside the package's directory, so a package carries its
 whole C build with it. To use an existing C library, copy its sources into a
@@ -525,7 +653,8 @@ folder of the package, such as `vendor/`, and list them with `source` and
 `include` rows. A folder without `.zn` files is not a subpackage, so
 `vendor/` belongs to the package that holds it. Each package's C symbols
 belong to that package, so two packages that vendor the same library, or two
-versions of one package, do not clash in one program.
+versions of one package, do not clash in one program. A build links only the C
+code of the packages it reaches through imports.
 
 C compiled from source is the only C the compiler can evaluate at compile
 time. C from an `archive` or `system` row runs only in the running program.
@@ -539,15 +668,20 @@ for clangd, so your editor sees the same headers and macros as the build
 The compiler builds its guarantees on the foreign verbs' signatures, so a C
 function reached through a foreign verb must:
 
-- touch outside state only through a method on a capability, and write it
-  only in a `mut` method;
-- write only its `mut` subject, its own C memory and the bytes
-  `zane_bytes_alloc` gives it, never a view or a `const` handle;
-- keep no view, callback or pointer that Zane lent it after the call returns;
+- touch outside state only through a method on a capability, on an outside
+  handle, or on a context that holds a reference to one of them, and write
+  outside state only in a `mut` method;
+- write only the C object of its `mut` subject, the outside handles that a
+  `mut` method on a capability receives, its own C memory and the bytes
+  `zane_bytes_alloc` gives it, never a view, a context or a `const` handle;
+- keep no view, callback, context or pointer that Zane lent it after the call returns;
 - be safe to call from several threads at once when it touches no capability,
   since such calls may run in parallel ([Concurrency](../tour/concurrency.md));
-- call the callbacks that touch a capability one at a time, and every
-  callback only while the foreign call runs;
+- call the callbacks that touch a capability or declare the context of a `mut`
+  foreign method one at a time, and every callback only while the foreign call
+  runs;
+- leave the outside state that the foreign call holds alone while a callback
+  that touches a capability runs;
 - return normally, without `longjmp` or exiting the process.
 
 A C function that breaks one of these rules gives the program no defined
@@ -559,6 +693,7 @@ meaning.
   [a package's C code](https://github.com/zane-lang/spec/blob/main/spec/ffi.md#2-a-packages-c-code),
   [foreign verbs](https://github.com/zane-lang/spec/blob/main/spec/ffi.md#3-foreign-verbs),
   [foreign handles](https://github.com/zane-lang/spec/blob/main/spec/ffi.md#4-foreign-handles),
+  [contexts](https://github.com/zane-lang/spec/blob/main/spec/ffi.md#38-a-foreign-methods-subject-is-the-context-of-its-callbacks),
   [effects of foreign code](https://github.com/zane-lang/spec/blob/main/spec/ffi.md#5-effects-of-foreign-code)
   and [what foreign code upholds](https://github.com/zane-lang/spec/blob/main/spec/ffi.md#6-what-foreign-code-upholds)
 - The story behind it: [the C interface](https://github.com/zane-lang/spec/blob/main/stories/ffi.md)

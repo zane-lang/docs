@@ -1,6 +1,6 @@
 # Effects and capabilities
 
-This page covers what a call is allowed to change, and how a program reaches the console, the filesystem and other outside state through capabilities, and calls that run while the program is built.
+This page covers what a call is allowed to change, how a program reaches the console, the filesystem and other outside state through capabilities, and calls that run while the program is built.
 
 ## What a call may write
 
@@ -16,33 +16,32 @@ whether it is a `mut` method, a method without `mut`, or a plain function:
 Every function may change its own local symbols, but nothing outside them
 except through a `mut` method's subject: parameters other than the subject are
 read-only, there are no global variables, and a package holds constants only.
-So outside the root package, a function's signature alone shows what a call to
-it can change, however deep the calls it makes go.
+So a function's signature alone shows what a call to it can change, however
+deep the calls it makes go.
 
-The root package, the package that declares `main`, is the exception: any
-function or method in the root package may also write the program's console,
-runtime and filesystem, which it reaches through `@program$`, and the foreign
-capabilities that the root package's foreign variables provide
-([Calling C](../guides/c-interop.md#outside-state-is-a-capability)). That is why
-`main`, a function, can print. A parameter stays read-only even in the root
-package, as the next example shows.
+The body of `main` is the exception. `main` is the program's **entry point**,
+which the operating system calls, and its body may also write the console and
+the other outside state that its parameters hold. That is why `main`, a
+function, can print. The functions that a [plugin](../guides/plugins.md)
+exports are entry points too, which a host program calls, and follow the same
+rule. The exception covers only the body of the entry point itself, and not
+the functions that the entry point calls.
 
-The compiler enforces these limits. A function that tries to write a parameter
-is rejected:
+The compiler enforces these limits. In a function that is not
+an entry point, a write to a parameter is an error:
 
 ```zane error
 // error: is a parameter, which is read-only
 package hello;
 
-import core$;
+import std.core$;
 
 Unit greet(console Console) {
 	console!print("hi");
 	return Unit();
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	greet(console);
 	return Unit();
 }
@@ -59,11 +58,24 @@ result, so the compiler is free to run it in parallel or ahead of time.
 
 Printing, like any interaction with the world outside the program, goes
 through a **capability**: an object whose methods reach that outside state.
-Capabilities are never global. The program receives its console, runtime and
-filesystem as `@program$console`, `@program$runtime` and
-`@program$filesystem`, which only the program's own package (the package with
-`main`) can name. All other code gets them only when
-they are passed to it.
+Capabilities are never global. An entry point, such as `main`, receives them as
+its parameters, and all other code gets a capability only when a caller passes
+it.
+
+`core` declares a type for each capability of the compiler:
+
+| Type | Gives access to |
+|---|---|
+| `Console` | the terminal the program prints to |
+| `Arguments` | the program's command-line arguments |
+| `Clock` | the system's clock, for measuring time |
+| `Threads` | the size of the program's thread pool |
+| `Filesystem` | files and directories |
+
+`main` declares a parameter for each capability the program needs, in any
+order, and the program's start-up code fills the parameters. Every parameter
+of `main` must have such a type. Each capability is separate: code that
+receives only a `Clock` cannot print.
 
 A component that needs to print keeps a reference to the console, and writes
 through it from a `mut` method:
@@ -71,7 +83,7 @@ through it from a `mut` method:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Logger = #struct {
 	out &Console;
@@ -86,8 +98,7 @@ Unit log(this Logger, message String) mut {
 
 Int compute(n Int) => n * n;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	logger Logger(console, String("[app] "));
 	logger!log("starting");
 	result Int = compute(Int(12));
@@ -103,27 +114,78 @@ Unit main() {
 
 `compute` is a plain function that was given no console, so it cannot print, and
 `logger!log` can print only because the logger was given the console. A
-library package is never handed `@program$`, so a library you depend on can
-only reach what you pass it.
+library has no `main`, so a library you depend on can only reach what you pass
+it.
 
-## The runtime
+### A capability type of your own
 
-`Runtime(@program$runtime)` provides the program's command-line arguments and
-sets the size of the thread pool:
+`core`'s capability types are ordinary types that wrap the compiler's
+capabilities in `@capabilities$`. A parameter of `main` may have any type that
+has exactly one **capability constructor**: a constructor without a name whose
+parameters are all references to capabilities, and that cannot abort. The
+start-up code calls the constructor, so `main` can receive a `Logger` that is
+ready to use:
 
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
-	runtime Runtime(@program$runtime);
-	args List[String] = runtime:arguments();
+type Logger = #struct {
+	_console &@capabilities$Console;
+	_arguments &@capabilities$Arguments;
+}
+Logger(console &@capabilities$Console, arguments &@capabilities$Arguments) => init{
+	_console = console;
+	_arguments = arguments;
+}
+
+Unit log(this Logger, message String) mut {
+	count Int = Arguments(this._arguments):arguments():size();
+	out Console(this._console);
+	out!print("[" + String(count) + "] " + message);
+	return Unit();
+}
+
+Unit main(logger Logger, console Console) {
+	logger!log("starting");
+	console!print("done");
+	return Unit();
+}
+```
+
+```output
+[0] starting
+done
+```
+
+Several parameters may reach the same capability, as `logger` and `console`
+both reach the console here.
+
+## Arguments, clock and threads
+
+`arguments:arguments()` returns the program's command-line arguments,
+`clock:monotonicNanoseconds()` and `clock:since(start)` measure time, and
+`threads!setThreads(n)` sets the size of the thread pool that
+[`spawn`](concurrency.md) uses:
+
+```zane
+package hello;
+
+import std.core$;
+
+Unit main(console Console, arguments Arguments, clock Clock, threads Threads) {
+	threads!setThreads(Int(4)) ?? Unit();
+	start Int = clock:monotonicNanoseconds();
+	args List[String] = arguments:arguments();
 	console!print(String(args:size()) + " arguments");
 	in(args) {
 		(arg);
 		console!print(arg);
+	}
+	spent Duration = clock:since(start);
+	if(spent < Duration.seconds(10)) {
+		console!print("done in under ten seconds");
 	}
 	return Unit();
 }
@@ -131,13 +193,16 @@ Unit main() {
 
 ```output
 0 arguments
+done in under ten seconds
 ```
 
-`zane run -- one two` passes `one` and `two` to the program.
+`zane run -- one two` passes `one` and `two` to the program. `setThreads`
+aborts when its argument is below one, so the call needs a handler
+([Errors](errors.md)).
 
 ## The filesystem
 
-`Filesystem(@program$filesystem)` reads and writes the program's files and
+A `Filesystem` reads and writes the program's files and
 directories. Reading is a call with `:`, and writing, removing and renaming
 are `mut` calls with `!`, so a function given a read-only `Filesystem` can
 read files but not change them. Every operation that can fail aborts with a
@@ -146,11 +211,9 @@ read files but not change them. Every operation that can fail aborts with a
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
-	fs Filesystem(@program$filesystem);
+Unit main(console Console, fs Filesystem) {
 	dir String = String("zane-tour-notes");
 	fs!makeDirectory(dir) ? e {
 		console!print(dir + ": " + String(e) + "; this example leaves it alone");
@@ -202,7 +265,7 @@ arguments at compile time:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Int fib(n Int) {
 	a Int(0);
@@ -217,8 +280,7 @@ Int fib(n Int) {
 
 table Int = comptime fib(Int(40));
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(String(table));
 	return Unit();
 }
@@ -229,9 +291,10 @@ Unit main() {
 ```
 
 A marked call may read capabilities, and inside it each capability stands
-for its counterpart on the machine that builds the program: the runtime's
-`arguments` gives the values passed with `zane build --build-argument`, and
-the filesystem reads the build machine's files. A marked call may never
+for its counterpart on the machine that builds the program: an `Arguments`
+gives the values passed with `zane build --build-argument`, a `Clock` reads
+the build machine's clock, and a `Filesystem` reads the build machine's
+files. A marked call may never
 write a capability, so a `comptime` call that can print or write a file,
 even on a path it does not take, is a compile-time error. The compiler may
 also run unmarked calls that read and write nothing at compile time on its
@@ -243,7 +306,7 @@ own; `comptime` makes it required.
   [what each kind of verb may write](https://github.com/zane-lang/spec/blob/main/spec/effects.md#3-what-each-kind-of-verb-may-write),
   [enforcement](https://github.com/zane-lang/spec/blob/main/spec/effects.md#4-effect-enforcement),
   [capability wiring](https://github.com/zane-lang/spec/blob/main/spec/effects.md#6-capability-wiring-and-explicit-state-flow),
-  [the program's console and runtime](https://github.com/zane-lang/spec/blob/main/spec/effects.md#66-the-programs-console-and-runtime),
+  [the compiler's capabilities](https://github.com/zane-lang/spec/blob/main/spec/effects.md#66-the-compilers-capabilities),
   [the program's filesystem](https://github.com/zane-lang/spec/blob/main/spec/effects.md#67-the-programs-filesystem)
   and [compile-time calls](https://github.com/zane-lang/spec/blob/main/spec/effects.md#56-explicit-compile-time-evaluation)
 - [The root package](https://github.com/zane-lang/spec/blob/main/spec/packages.md#6-the-root-package)
