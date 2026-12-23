@@ -115,8 +115,9 @@ pick one version for every project that depends on the library.
 `zane` keeps the packages it fetches in a cache shared by all projects, under
 `~/.zane/packages`, and the C archives that packages name by URL
 ([Calling C](c-interop.md#build-settings-ccoda)) under `~/.zane/archives`.
-`zane cache list` shows the contents of both, and `zane cache clean` empties
-both.
+When the environment variable `ZANE_HOME` is set, it names the directory that
+`zane` uses instead of `~/.zane`. `zane cache list` shows the contents of both
+caches, and `zane cache clean` empties both.
 
 ## The compiler a project uses
 

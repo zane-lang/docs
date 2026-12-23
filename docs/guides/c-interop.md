@@ -141,7 +141,8 @@ types above.
 A Zane `struct` that holds a list crosses only where a list does. An array
 crosses only when its elements are scalars (compiler
 [divergence 26](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md#26-an-array-of-c-compatible-value-types-does-not-cross-into-c)),
-so an array of structs goes to C as a list.
+so pass structs to C in an `@primitives$List` rather than an
+`@primitives$Array`.
 
 A value `struct` whose fields are all scalars crosses as a copy laid out as
 the C `struct`:
@@ -624,8 +625,8 @@ c [
 ```
 
 `zane` downloads the archive before the first build that needs it, refuses a
-file with another hash, and keeps the file in `~/.zane/archives` for every
-project.
+file with another hash, and keeps the file in the cache that all projects share
+([Projects](projects.md#versions)).
 
 Every path stays inside the package's directory, so a package carries its
 whole C build with it. To use an existing C library, copy its sources into a

@@ -257,8 +257,8 @@ Most code uses `core`'s types and never names an intrinsic. You write one:
 - [Syntax](https://github.com/zane-lang/spec/blob/main/spec/syntax.md):
   [intrinsic namespaces](https://github.com/zane-lang/spec/blob/main/spec/syntax.md#27-intrinsic-namespaces),
   [compiler concept types](https://github.com/zane-lang/spec/blob/main/spec/syntax.md#28-compiler-concept-types)
-  [capabilities](https://github.com/zane-lang/spec/blob/main/spec/effects.md#66-the-compilers-capabilities)
   and [the block-argument type](https://github.com/zane-lang/spec/blob/main/spec/syntax.md#212-the-block-argument-type)
+- [The compiler's capabilities](https://github.com/zane-lang/spec/blob/main/spec/effects.md#66-the-compilers-capabilities)
 - [Types](https://github.com/zane-lang/spec/blob/main/spec/types.md):
   [literals and their storage primitives](https://github.com/zane-lang/spec/blob/main/spec/types.md#27-literals-and-their-storage-primitives)
 - [Operators](https://github.com/zane-lang/spec/blob/main/spec/operators.md),

@@ -212,8 +212,12 @@ published 3
 3 lines
 ```
 
-A state may refer to a capability such as `@capabilities$Console`, but not to
-`main`'s own `Console` parameter, because the parameter is a local of `main`.
+In this program, `main` declares its parameter with the compiler's type
+`@capabilities$Console`, not with `core`'s `Console`. The state may refer to
+the compiler's console, which exists as long as the program runs. A `core`
+`Console` is an object that wraps the compiler's console. As a parameter of
+`main`, the wrapper is a local of `main`, and a pool's state may not refer to a
+local.
 
 `pool!start(element, step)`, as in the example, calls the step again as soon
 as the step returns `true`. `pool!start(element, sources, step)` adds a worker
