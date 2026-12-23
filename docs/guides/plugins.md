@@ -70,6 +70,10 @@ calls it:
 
 int main(void) {
 	void *lib = dlopen("out/host/gain.so", RTLD_NOW);
+	if (lib == NULL) {
+		fprintf(stderr, "%s\n", dlerror());
+		return 1;
+	}
 	void *(*create)(double) = dlsym(lib, "gain_create");
 	double (*apply)(const void *, double) = dlsym(lib, "gain_apply");
 	void (*set_factor)(void *, double) = dlsym(lib, "gain_set_factor");
