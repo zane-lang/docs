@@ -129,8 +129,8 @@ describes the server's editor features.
 
 ## Dependency commands
 
-The commands in this section, and `zane toolchain update`, are the only
-commands that write `zane.coda` and `zane-lock.coda`, and they always write
+Besides `zane new`, which creates them, the commands in this section and
+`zane toolchain update` are the only commands that write `zane.coda` and `zane-lock.coda`, and they always write
 both files together. See
 [Projects](../guides/projects.md).
 

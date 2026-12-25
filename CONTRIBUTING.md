@@ -39,7 +39,7 @@ just check-examples --install   # download the pinned toolchain first
 Options: `--zane PATH`, `--jobs N`, `--std PATH` (a local std checkout instead
 of the released std, set with `zane dev std <path>`), `--install` (downloads
 the versions pinned in `toolchain.coda` to `~/.cache/zane-check-examples` and
-`~/.zane/toolchains`), and `--keep` (keep the temporary projects).
+`$ZANE_HOME/toolchains`, or `~/.zane/toolchains` when `ZANE_HOME` is unset), and `--keep` (keep the temporary projects).
 
 Failures print as `path:line: <what failed>` with trimmed compiler or program
 output, then `N passed, M failed, K skipped`; the exit code is 1 on any failure.

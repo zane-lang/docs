@@ -226,7 +226,9 @@ than one that a dependency pins, because one compiler builds the whole program.
 To build with a compiler you built yourself, set `ZANE_COMPILER` to that
 compiler's path; `zane` then uses it instead of the pinned compiler. When
 `ZANE_COMPILER` is unset and the pinned compiler is not installed, `zane` uses
-a `zanec` on your `PATH`. `zane` checks neither compiler against the pin.
+a `zanec` on your `PATH`. `zane` checks neither compiler
+against the pin. Only [`zane pack`](../reference/cli.md#zane-pack) requires the
+pinned compiler itself.
 
 ## In the spec
 

@@ -479,15 +479,14 @@ def main(argv=None):
         print(e)
         return 1
     work = tempfile.mkdtemp(prefix="zane-check-")
-    env, zane, std_tag, compiler = {}, executable(args.zane), None, None
+    env, zane = {}, executable(args.zane)
     try:
         toolchain = Path(__file__).resolve().parent.parent / "toolchain.coda"
         pins = read_coda(toolchain) if toolchain.exists() else {}
         compiler = pins.get("compiler")
         if args.install:
             zane, env = install(pins, "~/.cache/zane-check-examples")
-        if not args.std:
-            std_tag = pins.get("std")
+        std_tag = pins.get("std")
         if not any(e.kind != FRAGMENT for e in examples):
             print(summary(0, 0, len(examples)))
             return 0
