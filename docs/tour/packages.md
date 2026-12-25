@@ -64,8 +64,8 @@ import std.core$;
 import std.math;
 
 Unit main(console Console) {
-	console!print(String(math$sqrt(Float(16.0))));
-	console!print(String(math$max(Int(3), Int(7))));
+	console!print(String(math$sqrt(16.0)));
+	console!print(String(math$max(3, 7)));
 	return Unit();
 }
 ```
@@ -84,8 +84,8 @@ import std.core$;
 import std.math$[sqrt, max];
 
 Unit main(console Console) {
-	console!print(String(sqrt(Float(16.0))));
-	console!print(String(max(Int(3), Int(7))));
+	console!print(String(sqrt(16.0)));
+	console!print(String(max(3, 7)));
 	return Unit();
 }
 ```
@@ -116,7 +116,7 @@ Int max(a Int, b Int, c Int) {
 }
 
 Unit main(console Console) {
-	console!print(String(max(Int(3), Int(7), Int(5))) + " " + String(min(Int(3), Int(7))));
+	console!print(String(max(3, 7, 5)) + " " + String(min(3, 7)));
 	return Unit();
 }
 ```

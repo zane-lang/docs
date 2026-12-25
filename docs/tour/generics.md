@@ -43,7 +43,9 @@ A function, method or constructor has no `[ ]` header of its own. Instead, a
 type parameter is introduced where it first appears followed by a kind:
 `first A Type` introduces `A`, and after that `A` is written bare. A call has
 no `[ ]` either: `Pair(String("answer"), Int(42))` infers `A` and `B`
-from the arguments.
+from the arguments. For a bare `42`, the compiler would infer the
+literal's [concept type](intrinsics.md#concepts-what-a-literal-is), which a
+field cannot store, so this call writes `Int(42)`.
 
 The case of the identifier before a `[` determines what the brackets hold.
 After a type, which starts upper-case, `[ ]` holds type arguments, as in
@@ -63,8 +65,8 @@ package hello;
 import std.core$;
 
 T largest(values List[T Ordered]) {
-	best T = values[Int(1)];
-	loop(Int(2), values:size()) {
+	best T = values[1];
+	loop(2, values:size()) {
 		(i);
 		if(best < values[i]) {
 			best = values[i];
@@ -74,8 +76,8 @@ T largest(values List[T Ordered]) {
 }
 
 Unit main(console Console) {
-	console!print(String(largest(List([Int(4), Int(9), Int(2)]))));
-	console!print(String(largest(List([Float(0.5), Float(1.5)]))));
+	console!print(String(largest(List([4, 9, 2], Int))));
+	console!print(String(largest(List([0.5, 1.5], Float))));
 	return Unit();
 }
 ```
@@ -84,6 +86,9 @@ Unit main(console Console) {
 9
 1.5
 ```
+
+`List([4, 9, 2], Int)` builds a list from an array literal, and its last argument
+is the element type ([Containers](#containers)).
 
 The compiler checks the body once, where the function is declared, whether or
 not anything calls it. `Type` requires no operation, so a body that
@@ -168,8 +173,8 @@ Circle.label String("circle");
 String describe(shape S Shape) => S.label + " of area " + String(shape:area());
 
 Unit main(console Console) {
-	console!print(describe(Square(Float(2.0))));
-	console!print(describe(Circle(Float(1.0))));
+	console!print(describe(Square(2.0)));
+	console!print(describe(Circle(1.0)));
 	return Unit();
 }
 ```
@@ -226,7 +231,7 @@ Account(balance Int) => init{ balance; }
 
 Unit main(console Console) {
 	number Box(Int(3));
-	account Box(Account(Int(7)));
+	account Box(Account(7));
 	console!print(String(number.value) + " " + String(account.value.balance));
 	return Unit();
 }
@@ -297,8 +302,8 @@ Int total(values Array[Int, n @concepts$Int]) {
 }
 
 Unit main(console Console) {
-	three Array[Int, 3] = Array([Int(1), Int(2), Int(3)]);
-	five Array[Int, 5] = Array([Int(1), Int(1), Int(1), Int(1), Int(1)]);
+	three Array[Int, 3] = Array([1, 2, 3], Int);
+	five Array[Int, 5] = Array([1, 1, 1, 1, 1], Int);
 	console!print(String(total(three)) + " " + String(total(five)));
 	return Unit();
 }
@@ -345,10 +350,10 @@ package hello;
 import std.core$;
 
 Unit main(console Console) {
-	scores List[Int] = List([Int(7), Int(3), Int(9)]);
+	scores List[Int] = List([7, 3, 9], Int);
 	sizes Array[Int, 3] = Array([1, 2, 4], Int);
 	ages Map[String, Int] = Map({ "ada", 36; "alan", 41; }, String, Int);
-	ages!set("grace", Int(85));
+	ages!set("grace", 85);
 	console!print(String(scores:size()) + " " + String(sizes[3]) + " " + String(ages["alan"]));
 	in(ages:keys()) {
 		(name);
@@ -423,8 +428,8 @@ Int hash(this Point) => combineHash(this.x:hash(), this.y:hash());
 
 Unit main(console Console) {
 	names Map[Point, String] = Map(Point, String);
-	names!set(Point(Int(0), Int(0)), String("origin"));
-	console!print(names[Point(Int(0), Int(0))]);
+	names!set(Point(0, 0), "origin");
+	console!print(names[Point(0, 0)]);
 	return Unit();
 }
 ```

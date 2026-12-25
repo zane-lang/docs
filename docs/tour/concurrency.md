@@ -22,8 +22,8 @@ Int fib(n Int) {
 }
 
 Unit main(console Console) {
-	a Int = spawn fib(Int(25));
-	b Int = spawn fib(Int(20));
+	a Int = spawn fib(25);
+	b Int = spawn fib(20);
 	console!print(String(a) + " " + String(b));
 	return Unit();
 }
@@ -66,8 +66,8 @@ Unit main(console Console) {
 	left Tally();
 	right Tally();
 	do() {
-		spawn left!addUpTo(Int(100));
-		spawn right!addUpTo(Int(10));
+		spawn left!addUpTo(100);
+		spawn right!addUpTo(10);
 	}
 	console!print(String(left.sum) + " " + String(right.sum));
 	return Unit();
@@ -89,7 +89,7 @@ turns. The turn lasts for one call, so another call may print between two
 `print` calls.
 
 When `main` has a parameter `threads Threads`,
-`threads!setThreads(Int(4)) ?? Unit();` sets the size of the thread pool.
+`threads!setThreads(4) ?? Unit();` sets the size of the thread pool.
 `setThreads` aborts for a count below one, so the call needs a handler
 ([Errors](errors.md)).
 

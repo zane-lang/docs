@@ -51,7 +51,7 @@ Unit main(console Console) {
 	console!print("Hello, \%name!");
 
 	total Int = Int(0);
-	loop(Int(10)) {
+	loop(10) {
 		(i);
 		total = total + i;
 	}
@@ -162,7 +162,7 @@ Unit?@primitives$String finish(this Checks) {
 
 Unit?@primitives$String main(console Console) {
 	checks Checks(console);
-	r Rect(Int(3), Int(4));
+	r Rect(3, 4);
 	checks!check("area", r:area() == 12);
 	checks!check("not square", ~r:isSquare());
 	checks:finish() ? report {

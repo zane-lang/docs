@@ -69,8 +69,8 @@ Float area(this Shape) => match (this) {
 
 Unit main(console Console) {
 	shapes List[Shape] = List(Shape);
-	shapes!push(Shape.circle(Float(1.0)));
-	shapes!push(Shape.rect(Size(Float(2.0), Float(3.0))));
+	shapes!push(Shape.circle(1.0));
+	shapes!push(Shape.rect(Size(2.0, 3.0)));
 	shapes!push(Shape.empty(Unit()));
 	in(shapes) {
 		(shape);
@@ -147,7 +147,7 @@ Unit main(console Console) {
 	warm Color.warm();
 	console!print(String(isRed(plain)) + " " + String(isRed(warm)));
 	console!print(describe(Reading.none()));
-	console!print(describe(Reading.value(Float(2.5))));
+	console!print(describe(Reading.value(2.5)));
 	return Unit();
 }
 ```
@@ -209,7 +209,7 @@ type Reading = variant {
 }
 
 Unit main(console Console) {
-	good Reading = Reading.celsius(Float(21.5));
+	good Reading = Reading.celsius(21.5);
 	bad Reading = Reading.missing(Unit());
 	console!print(String(good.celsius ?? Float(0.0)));
 	console!print(String(bad.celsius ?? Float(0.0)));

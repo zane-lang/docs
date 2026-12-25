@@ -100,9 +100,9 @@ Unit?@primitives$String finish(this Checks) {
 Unit?@primitives$String main(console Console) {
 	checks Checks(console);
 	values List[Int] = List(Int);
-	values!push(Int(3));
+	values!push(3);
 	checks!check("one element", values:size() == 1);
-	checks!check("first is 3", values[Int(1)] == 3);
+	checks!check("first is 3", values[1] == 3);
 	checks:finish() ? report {
 		abort report;
 	}
