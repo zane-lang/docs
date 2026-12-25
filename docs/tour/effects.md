@@ -300,6 +300,32 @@ even on a path it does not take, is a compile-time error. The compiler may
 also run unmarked calls that read and write nothing at compile time on its
 own; `comptime` makes it required.
 
+An argument of a marked call may not depend on a local that is declared
+outside a loop and written inside it, because each pass could give the call
+another value:
+
+```zane error
+// error: is written again inside a block around the call
+package hello;
+
+import std.core$;
+
+Int double(n Int) => n * 2;
+
+Unit main(console Console) {
+	size Int(0);
+	loop(3) {
+		size = Int(5);
+		console!print(String(comptime double(size)));
+	}
+	return Unit();
+}
+```
+
+A local declared inside the block is a new local on each pass, so an argument
+may depend on it. When the value takes the whole loop to compute, put the loop
+in a function and mark the call to that function, as `fib` does above.
+
 ## In the spec
 
 - [Effects](https://github.com/zane-lang/spec/blob/main/spec/effects.md):

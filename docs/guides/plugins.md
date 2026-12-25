@@ -8,6 +8,11 @@ A **plugin package** is a package in `bin/` that declares no `main`.
 **host**. Audio programs, editors and Python all load dynamic libraries this
 way.
 
+To make an audio plugin in the CLAP format, start from the template of the
+[`clap`](https://github.com/zane-lang/clap) library, which implements the
+format: `zane new https://github.com/zane-lang/clap gain`. This guide covers
+what the language itself provides for a plugin of any kind.
+
 ## A first plugin
 
 This plugin is a volume control for an audio program. The file is

@@ -24,8 +24,8 @@ of compiler intrinsics, the names that start with `@`
 2. [Your first project](first-project.md): create, run and test a project.
 3. [The language tour](tour/README.md): the language one topic at a time,
    each with programs you can run.
-4. [Guides](guides/README.md): projects, dependencies, testing, calling C and
-   building plugins in more depth.
+4. [Guides](guides/README.md): projects, dependencies, releases, testing,
+   calling C and building plugins in more depth.
 5. [Reference](reference/README.md): every `zane` command, flag and environment variable.
 
 ## The rest of the site
@@ -49,5 +49,5 @@ of compiler intrinsics, the names that start with `@`
   lists where it [differs from the
   spec](https://github.com/zane-lang/compiler/blob/main/docs/spec-divergences.md).
 
-These pages target `zane` v0.26, compiler v0.68 and `std` v0.23. Zane's major
+These pages target `zane` v0.29, compiler v0.72 and `std` v0.28. Zane's major
 version is still zero, so the language and its tools change between releases.

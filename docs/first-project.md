@@ -7,28 +7,35 @@ Before you start, install `zane` and a compiler ([Install Zane](install.md)).
 ## Create and run a program
 
 ```sh
-zane init hello --yes
+zane new https://github.com/zane-lang/std hello --template app --yes
 cd hello
 zane run
 ```
 
-`zane init` asks a few questions (the package name, library or application,
-whether to start a Git repository); `--yes` accepts every default. It creates:
+`zane new` creates a project from a **template**, a small project that a
+library's repository offers as a starting point. This command copies the
+template `app` of the standard library,
+[`std`](https://github.com/zane-lang/std), into the new directory `hello`, and
+names the program after the directory. In a terminal, `zane new` asks a few
+questions, such as the package name and whether to start a Git repository;
+`--yes` accepts every default. The command creates:
 
 ```text
 hello/
   zane.coda          the manifest: compiler version and dependencies
   zane-lock.coda     the lock file: the exact commits of the compiler and dependencies
   bin/hello/main.zn  the program
-  .gitignore         lists out/, where builds go
+  .gitignore         lists out/, where builds go, and compile_commands.json
 ```
 
-`zane run` builds the program and runs it, printing `hello world`.
+`zane run` builds the program and runs it, printing `hello world`. When you
+run `zane run` again without changing anything, the program starts at once,
+because `zane` reuses the last build.
 
 The types you normally write with, such as `Int`, `String`, `List`, and even
-`if`, come from the `core` package of the standard library,
-[`std`](https://github.com/zane-lang/std). `zane init` makes the project
-depend on the newest `std` release, so its packages are ready to import.
+`if`, come from the `core` package of `std`. The new project depends on the
+newest `std` release, whose template it was made from, so the packages of `std`
+are ready to import.
 
 ## Change the program
 
@@ -74,8 +81,8 @@ The [language tour](tour/README.md) explains each of these in turn.
 | Command | Effect |
 |---|---|
 | `zane check` | Type-checks the project without building it: the fast loop while editing |
-| `zane run` | Builds a program and runs it; arguments after `--` go to the program |
-| `zane build` | Builds every program and plugin in `bin/`, optimized, into `out/host/` |
+| `zane run` | Builds a program and runs it as soon as possible; arguments after `--` go to the program |
+| `zane build` | Builds every program and plugin in `bin/`, fully optimized, into `out/host/` |
 | `zane test` | Builds and runs every test package in `test/` |
 | `zane clean` | Deletes `out/` |
 
@@ -87,13 +94,13 @@ command](reference/cli.md) lists every command.
 A **library** keeps its code in `lib/` and its tests in `test/`:
 
 ```sh
-zane init shapes --lib --yes
+zane new https://github.com/zane-lang/std shapes --template lib --yes
 cd shapes
 ```
 
-`zane init --lib` creates `lib/shapes/shapes.zn`, the library package
-`shapes`, and `test/shapes/main.zn`, a test package for the library. Put this
-in `lib/shapes/shapes.zn`:
+The template `lib` gives the project `lib/shapes/shapes.zn`, the library
+package `shapes`, and `test/shapes/main.zn`, a test package for the library.
+Replace `lib/shapes/shapes.zn` with:
 
 ```zane fragment
 package shapes;
@@ -114,8 +121,8 @@ Bool isSquare(this Rect) => this.width == this.height;
 ```
 
 Every declaration is public unless its name starts with `_`. A test package
-uses the library as any other user does, by importing it. Put this in
-`test/shapes/main.zn`; the first line of a test package is always
+uses the library as any other user does, by importing it. Replace
+`test/shapes/main.zn` with the code below; the first line of a test package is always
 `package test;`:
 
 ```zane fragment
@@ -183,4 +190,9 @@ A project can hold library packages, programs and tests together: each
 directory under `bin/` is a program, or a
 [plugin](guides/plugins.md) when it declares no `main`. [Testing](guides/testing.md) covers test
 packages in more depth, and [Projects](guides/projects.md) describes the files
-`zane` keeps in a project.
+`zane` keeps in a project and how to release a library.
+
+Other libraries offer templates too. For example,
+[`clap`](https://github.com/zane-lang/clap) has one for an audio plugin, and
+[`tessera`](https://github.com/zane-lang/tessera) one for an app in a window;
+[Projects](guides/projects.md#templates) covers templates.

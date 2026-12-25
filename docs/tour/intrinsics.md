@@ -49,8 +49,8 @@ A **storage primitive** fixes exactly what the machine holds:
 and `@primitives$String` a string's bytes. A primitive has no operators, and
 its few methods, such as `@primitives$String`'s `byteCount`, are intrinsics
 too. A program can use primitives without `core`, calling the machine
-operations directly. The `main.zn` that `zane init --no-std` generates does
-so, because the new project has no dependency:
+operations directly. This program imports nothing, so it also builds in a
+project without dependencies:
 
 ```zane
 package hello;
@@ -194,7 +194,10 @@ constructs that are not values:
   whose value is known at compile time ([Generics](generics.md)).
 - `@concepts$Array[T, n]` and `@concepts$Map[K, V]` are the types of
   `[ ]` and `{ }` literals. An array literal carries its element type and
-  length, which is how `Array([Int(1), Int(2)])` knows it holds two `Int`s.
+  length, which is how `Array([Int(1), Int(2)])` knows it holds two `Int`s. `core`
+  declares implicit conversions from array literals to `List`, so an array
+  literal can be passed for a `List` parameter
+  ([Generics](generics.md#containers)).
 - `@concepts$String` carries a string literal's text and its `\%name`
   interpolations.
 
