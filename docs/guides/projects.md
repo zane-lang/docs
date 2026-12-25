@@ -47,8 +47,9 @@ release.
 To offer a template from your own library, make a project in
 `templates/<name>/` of your repository. The project holds a package called
 `<name>` in its `lib/` or `bin/`, and depends on your library by the path
-`../..`. `zane build` in that directory then builds the template with your
-library's current code, and `zane new` replaces the path with the release that
+`../..`. In that directory, `zane build` then builds a template with a program
+or plugin, and `zane test` tests a template with a library, each with your
+library's current code. When someone creates a project, `zane new` replaces the path with the release that
 the template comes from.
 
 ## The manifest
@@ -202,6 +203,10 @@ and Windows, packs the objects, and publishes the release under the next tag,
 such as `v0.10` after `v0.9`. `program-release.yml` in place of
 `library-release.yml` releases the programs and plugins in `bin/` as downloads
 for the three systems.
+
+`@main` gives your repository every later change to the workflow, and lets that
+code write to your repository's releases. To review each change first, write the
+full hash of a commit of the `zane` repository in place of `main`.
 [Releasing a Zane project on GitHub](https://github.com/zane-lang/zane/blob/main/docs/project-releases.md)
 covers major releases and every input of the workflows.
 

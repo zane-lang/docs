@@ -300,9 +300,9 @@ even on a path it does not take, is a compile-time error. The compiler may
 also run unmarked calls that read and write nothing at compile time on its
 own; `comptime` makes it required.
 
-An argument of a marked call may not depend on a local that is declared
-outside a loop and written inside it, because each pass could give the call
-another value:
+An argument of a marked call inside a loop may not depend on a local that is
+declared outside that loop and written inside it, because each pass could give
+the call another value:
 
 ```zane error
 // error: is written again inside a block around the call
