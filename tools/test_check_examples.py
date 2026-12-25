@@ -206,36 +206,25 @@ class OutputAndPins(unittest.TestCase):
         self.assertFalse(ce.same_output("hi\n\n", "hi"))
         self.assertFalse(ce.same_output("hi\n\n\n", "hi\n"))
 
-    def test_template_is_moved_to_the_pinned_compiler(self):
-        # A stand-in zane that logs its arguments and creates the files `zane init` creates.
+    def template_calls(self, **kwargs):
+        """The arguments of each command `make_template` runs, from a stand-in zane that logs them."""
         with tempfile.TemporaryDirectory() as d:
             log = Path(d) / "log"
-            fake = Path(d) / "zane"
-            fake.write_text(
-                "#!/bin/sh\n"
-                "echo \"$*\" >> %s\n"
-                "if [ \"$1\" = init ]; then mkdir -p \"$2/bin/$2\"; fi\n" % log,
-                encoding="utf-8")
-            fake.chmod(0o755)
-            ce.make_template(str(fake), d, compiler="v0.40")
-            calls = log.read_text(encoding="utf-8").splitlines()
-            self.assertEqual(calls[0], "init tmpl --no-std --yes")
-            self.assertEqual(calls[1], "toolchain update v0.40")
+            zane = fake_zane(d, "echo \"$*\" >> %s\n"
+                                "if [ \"$1\" = new ]; then mkdir -p \"$3\"; fi\n" % log)
+            ce.make_template(zane, d, **kwargs)
+            return log.read_text(encoding="utf-8").splitlines()
 
-    def test_template_already_on_the_pinned_compiler_is_not_updated(self):
-        with tempfile.TemporaryDirectory() as d:
-            log = Path(d) / "log"
-            fake = Path(d) / "zane"
-            fake.write_text(
-                "#!/bin/sh\n"
-                "echo \"$*\" >> %s\n"
-                "if [ \"$1\" = init ]; then mkdir -p \"$2/bin/$2\";"
-                " echo 'zane-version v0.40' > \"$2/zane.coda\"; fi\n" % log,
-                encoding="utf-8")
-            fake.chmod(0o755)
-            ce.make_template(str(fake), d, compiler="v0.40")
-            calls = log.read_text(encoding="utf-8").splitlines()
-            self.assertNotIn("toolchain update v0.40", calls)
+    def test_template_pins_the_given_std_and_compiler(self):
+        new = self.template_calls(std_tag="v0.28", compiler="v0.72")[0]
+        self.assertTrue(new.startswith("new %s tmpl --template app " % ce.STD_URL), new)
+        self.assertIn("--tag v0.28", new)
+        self.assertIn("--zane-version v0.72", new)
+
+    def test_template_without_pins_leaves_the_versions_to_zane(self):
+        new = self.template_calls()[0]
+        self.assertNotIn("--tag", new)
+        self.assertNotIn("--zane-version", new)
 
 
 def fake_zane(d, body):

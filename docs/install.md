@@ -12,7 +12,7 @@ curl -fsSL https://github.com/zane-lang/zane/releases/latest/download/install.sh
 
 The script checks the download's SHA-256 and writes `~/.local/bin/zane`. To
 install into another directory, set `ZANE_INSTALL_DIR`; to install a particular
-version, pass its tag: `sh -s -- v0.26`.
+version, pass its tag: `sh -s -- v0.29`.
 
 On **Windows x86_64**, in PowerShell:
 
@@ -22,12 +22,12 @@ On **Windows x86_64**, in PowerShell:
 
 The PowerShell script installs into `%LOCALAPPDATA%\Programs\Zane\bin` and
 adds that folder to your user `Path`. To install a particular version or into
-another folder, add `-Version v0.26` or `-InstallDir <folder>` after the
+another folder, add `-Version v0.29` or `-InstallDir <folder>` after the
 command above.
 
 Both installers also put the newest release of the standard library, `std`, in
-`zane`'s package cache, so that `zane init` can create a project without
-network access. Neither installer needs administrator access. You can also download the
+`zane`'s package cache, so that `zane new` can create a project from `std`'s
+templates without network access. Neither installer needs administrator access. You can also download the
 binaries from the [releases page](https://github.com/zane-lang/zane/releases)
 and read the scripts before running them.
 
@@ -59,7 +59,9 @@ package's C code ([Calling C](guides/c-interop.md)), so you don't need to
 install a C compiler or LLVM yourself.
 To keep `zane`'s files in a directory other than `~/.zane`, set `ZANE_HOME`.
 
-A new project is pinned to the newest compiler installed. Installing a newer
+A new project is pinned to the newest installed compiler that can build it. When
+no installed compiler can, the project is pinned to its template's compiler, and
+`zane new` prints the command that installs that compiler. Installing a newer
 compiler later doesn't change any existing project until you run
 `zane toolchain update` in that project; see [Projects](guides/projects.md#the-compiler-a-project-uses).
 

@@ -365,6 +365,43 @@ alan 41
 grace 85
 ```
 
+An array literal is also converted to a `List` when it is passed for a
+parameter of type `List[T]`, without writing `List(…)`. The elements either have
+the type `T` already, or are bare literals for a list of `Int`, `Float`,
+`String` or `Bool`:
+
+```zane
+package hello;
+
+import std.core$;
+
+Int total(values List[Int]) {
+	sum Int(0);
+	in(values) {
+		(value);
+		sum = sum + value;
+	}
+	return sum;
+}
+
+Unit main(console Console) {
+	apples Int(4);
+	console!print(String(total([1, 2, 3])));
+	console!print(String(total([apples, apples * 2])));
+	return Unit();
+}
+```
+
+```output
+6
+12
+```
+
+The conversion applies only to arguments, so a declaration writes
+`values List[Int] = List([1, 2, 3], Int);`. It also needs an element type that
+the function fixes: `in(values)` accepts a list of any element type, so it takes
+no bare literal.
+
 A map finds a key through the key type's `hash` and `==`, which `Key`
 requires. `core` declares both for `Int`, `I32`, `U8`, `Bool` and `String`,
 and a type of your own becomes a key type when you declare them for it. Two

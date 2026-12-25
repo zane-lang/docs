@@ -1,6 +1,6 @@
 # The `zane` command
 
-This page lists every command of `zane` v0.26, with its flags, and the environment variables it reads.
+This page lists every command of `zane` v0.29, with its flags, and the environment variables it reads.
 
 `zane help` prints a short version of the same list. The
 [design document](https://github.com/zane-lang/zane/blob/main/docs/design/cli.md)
@@ -10,22 +10,31 @@ looks for `zane.coda` there and in each directory above.
 
 ## Project commands
 
-### `zane init [dir]`
+### `zane new <url> <dir>`
 
-Creates a project in `dir`, or in the current directory. The directory must
-be empty apart from the files a new repository holds (`.git/`, `README*`,
-`LICENSE*`, `.gitignore`, and similar repository files). The project depends
-on the newest release of `std`, compiled from source; without network access,
-`zane init` uses the newest `std` in the package cache. In a terminal, `zane init` asks each
-question below; outside a terminal, or with `--yes`, it uses the defaults.
+Creates a project in `dir`, where `.` is the current directory, from a template
+that the repository at `url` offers ([Projects](../guides/projects.md#templates)).
+`std` has the templates `app`, a program, and `lib`, a library with a test
+package:
+
+```sh
+zane new https://github.com/zane-lang/std hello --template app
+```
+
+The directory must be empty apart from the files a new repository holds
+(`.git/`, `.github/`, `README*`, `LICENSE*`, `COPYING*`, `.gitignore` and
+`.gitattributes`). Without network access, `zane new` uses the newest version of
+the repository in the package cache. In a terminal, `zane new` asks for the
+settings that no flag gives; outside a terminal, or with `--yes`, it uses the
+defaults.
 
 | Flag | Sets | Default |
 |---|---|---|
-| `--name <name>` | the first package's name | the directory's name, in camelCase |
-| `--lib` / `--app` | a library (`lib/` and `test/`) or a program (`bin/`) | `--app` |
-| `--version-pattern <pattern>` | the project's version pattern | `v*.+.++` |
-| `--zane-version <tag>` | the compiler to pin | the newest installed, else the newest release |
-| `--no-std` | creates the project without a dependency on `std` | depends on `std` |
+| `--template <name>` | the template to copy | the repository's only template; one of several must be named |
+| `--tag <tag>` | the release to take the template from | the newest |
+| `--name <name>` | the name of the template's main package in the new project | the directory's name, in camelCase |
+| `--version-pattern <pattern>` | the project's version pattern | the template's, `v*.+` in those of `std` |
+| `--zane-version <tag>` | the compiler to pin, of the same major as the template's compiler and no older | the newest such compiler installed, else the template's |
 | `--no-git` | skips `git init` | a repository, unless already inside one |
 | `--yes`, `-y` | accepts every default | |
 
@@ -41,7 +50,9 @@ Builds every program and [plugin](../guides/plugins.md) in `bin/`, or only the
 program or plugin you name, with optimizations. `zane` writes a program to
 `out/<target>/<name>` (`out/host/<name>` for the host), and a plugin to the
 same place with the ending of the target's dynamic libraries: `.so`, `.dylib`
-or `.dll`.
+or `.dll`. The compiler compiles the program or plugin from source as one unit
+with all its dependencies, so it can optimize across packages
+([Projects](../guides/projects.md#prebuilt-objects-and-source)).
 
 | Flag | Effect |
 |---|---|
@@ -50,10 +61,10 @@ or `.dll`.
 | `--build-argument <arg>` | adds `arg` to the arguments that a call marked `comptime` reads; repeatable |
 
 `zane run`, `zane test` and `zane inspect` take `--build-argument` too, and
-pass it to every compiler run of the program's or test package's own build,
-the packages of dependencies that `zane` compiles from source included. The
-prebuilt objects of a dependency's release are unaffected. A `comptime` call in
-such a dependency can read every build argument, so pass no secret in one.
+pass it to every compiler run of the build. When a `comptime` call in a
+dependency reads build arguments, `zane` compiles that dependency from source
+with yours instead of linking its prebuilt objects. A `comptime` call in any
+dependency can read every build argument, so pass no secret in one.
 
 ### `zane run [program] [-- args]`
 
@@ -61,7 +72,11 @@ Builds a program for the host, runs it with `args`, and exits with the
 program's status. In a project with several programs, name the program to run.
 `zane run` refuses a plugin, which has no `main`.
 The program first runs from a quick unoptimized build, and switches to
-optimized code as soon as the optimized build is ready.
+optimized code as soon as the optimized build is ready. While no file that the
+program was built from has changed, `zane run` starts the last build again
+without running the compiler. `zane run` and `zane test` link the prebuilt
+objects of dependencies that fit the project's compiler, and compile the other
+dependencies from source.
 
 ### `zane test [test] [-- args]`
 
@@ -73,6 +88,17 @@ with that package's status. See [Testing](../guides/testing.md).
 ### `zane clean`
 
 Deletes `out/`.
+
+### `zane pack`
+
+Compiles the project's library packages for one target, the host unless
+`--target <triple>` names another, and packs the objects into
+`out/pack/<target>.tar.gz`, the archive that a release publishes for other
+projects to link. It prints the archive's SHA-256. `zane pack` requires the
+exact compiler that the project pins, and refuses to run while `ZANE_COMPILER`
+is set or a row of `deps` has a local path.
+[Projects](../guides/projects.md#releasing-a-project) shows how to release a
+library.
 
 ### `zane inspect <view> [program]`
 
@@ -103,20 +129,21 @@ describes the server's editor features.
 
 ## Dependency commands
 
-The commands in this section, and `zane toolchain update`, are the only
-commands that write `zane.coda` and `zane-lock.coda`, and they always write
+Besides `zane new`, which creates them, the commands in this section and
+`zane toolchain update` are the only commands that write `zane.coda` and `zane-lock.coda`, and they always write
 both files together. See
 [Projects](../guides/projects.md).
 
 ### `zane add <url> [tag]`
 
 Depends on the library at `url`, at the library's newest tag or at the tag you
-name, and prints the `import` lines for the library's shelves.
+name, and prints the `import` lines for the library's shelves. The library's
+release must publish prebuilt objects, unless you pass `--from-source`.
 
 | Flag | Effect |
 |---|---|
 | `--as <key>` | records the dependency under `key`, which its imports start with, instead of the last part of the URL |
-| `--from-source` | compiles the library in the project instead of linking its release; for a library that is already a dependency, switches that dependency to compiling from source |
+| `--from-source` | always compiles the library in the project, and never links its prebuilt objects; for a library that is already a dependency, switches that dependency to compiling from source |
 | `--test` | adds the library to `test-deps`, which only the test packages use |
 
 ### `zane remove <key>`
@@ -133,7 +160,7 @@ the lock file records.
 ### `zane dev <key> <path>` and `zane dev off <key>`
 
 `zane dev` compiles `key` from the local project at `path`; `zane dev off`
-links `key`'s release again.
+uses `key`'s release again.
 
 ### `zane remap <url>` and `zane unremap <url>`
 
@@ -145,7 +172,7 @@ package at `url` that its version pattern marks as interchangeable;
 
 Fetches and prepares everything a build needs, the C archives that packages
 name by URL included, so a later build runs offline. `--target <triple>`
-fetches what builds for that system need. `--build-argument <arg>` prepares
+fetches what `zane build` for that system needs. `--build-argument <arg>` prepares
 the dependencies for builds that take `arg`. Both may be repeated.
 
 ### `zane tree`
@@ -180,13 +207,13 @@ tag that moved.
 
 Replaces this `zane` with the latest release, or with the version you name,
 then puts the newest `std` in the package cache, as `zane self install-std`
-does. A `zane` installed by Nix or Homebrew is updated by that package
+does. A version is a tag of the form `vMAJOR.MINOR`. A `zane` installed by Nix or Homebrew is updated by that package
 manager instead.
 
 ### `zane self install-std`
 
-Puts the newest release of `std` in the package cache, so `zane init` can add
-`std` without network access. The installers run it. It works outside a
+Puts the newest release of `std` in the package cache, so `zane new` can use
+`std`'s templates without network access. The installers run it. It works outside a
 project and changes no project.
 
 ### `zane help`, `zane version`

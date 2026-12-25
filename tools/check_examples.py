@@ -357,31 +357,21 @@ def executable(cmd):
 
 
 def make_template(zane, root, std=None, std_tag=None, env=None, compiler=None):
-    """Create the template project once; returns its directory.
+    """Create the project that each example is copied into, once; returns its directory.
 
-    `zane init` on its own adds the newest `std` release, and `zane add` then
-    refuses to change that version, so the template starts with `--no-std` and
-    `zane add` adds the pinned `std`.
-
-    `zane init` pins the newest installed compiler, so when `compiler` is given
-    and `zane init` pinned another one, `zane toolchain update` moves the
-    template to `compiler`. The update queries the GitHub API for the release, so
-    it runs only when the pin differs.
+    `zane new` copies `std`'s template `app` at `std_tag`, or at the newest tag
+    when `std_tag` is None, and the new project depends on that `std`. It pins
+    `compiler`, or the newest installed compiler when `compiler` is None.
     """
-    rc, out, err = run([zane, "init", "tmpl", "--no-std", "--yes"], root, env)
+    cmd = [zane, "new", STD_URL, "tmpl", "--template", "app", "--no-git", "--yes"]
+    if std_tag:
+        cmd += ["--tag", std_tag]
+    if compiler:
+        cmd += ["--zane-version", compiler]
+    rc, out, err = run(cmd, root, env)
     if rc:
-        sys.exit("zane init failed:\n" + (out + err))
+        sys.exit("zane new failed:\n" + (out + err))
     proj = Path(root) / "tmpl"
-    manifest = proj / "zane.coda"
-    pinned = read_coda(manifest).get("zane-version") if manifest.exists() else None
-    if compiler and compiler != pinned:
-        rc, out, err = run([zane, "toolchain", "update", compiler], proj, env)
-        if rc:
-            sys.exit("zane toolchain update %s failed:\n%s" % (compiler, out + err))
-    cmd = [zane, "add", STD_URL] + ([std_tag] if std_tag else []) + ["--from-source"]
-    rc, out, err = run(cmd, proj, env)
-    if rc:
-        sys.exit("zane add std failed:\n" + (out + err))
     if std:
         rc, out, err = run([zane, "dev", "std", str(Path(std).resolve())], proj, env)
         if rc:
@@ -489,15 +479,14 @@ def main(argv=None):
         print(e)
         return 1
     work = tempfile.mkdtemp(prefix="zane-check-")
-    env, zane, std_tag, compiler = {}, executable(args.zane), None, None
+    env, zane = {}, executable(args.zane)
     try:
         toolchain = Path(__file__).resolve().parent.parent / "toolchain.coda"
         pins = read_coda(toolchain) if toolchain.exists() else {}
         compiler = pins.get("compiler")
         if args.install:
             zane, env = install(pins, "~/.cache/zane-check-examples")
-        if not args.std:
-            std_tag = pins.get("std")
+        std_tag = pins.get("std")
         if not any(e.kind != FRAGMENT for e in examples):
             print(summary(0, 0, len(examples)))
             return 0

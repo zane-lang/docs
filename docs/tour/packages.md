@@ -218,6 +218,12 @@ Unit main(console Console) {
 
 Two argument lists give two separate packages, whose types are distinct.
 
+The compiler checks `banner` where it is declared, even when no package imports
+it. As in a generic function, the package may use only what the kind of a
+parameter requires: `App.name` is allowed because `AppKind` requires `name`, and
+reading a constant that `AppKind` does not require is an error in `banner`
+itself.
+
 ## In the spec
 
 - [Packages](https://github.com/zane-lang/spec/blob/main/spec/packages.md):
