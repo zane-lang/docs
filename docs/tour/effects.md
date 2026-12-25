@@ -99,9 +99,9 @@ Unit log(this Logger, message String) mut {
 Int compute(n Int) => n * n;
 
 Unit main(console Console) {
-	logger Logger(console, String("[app] "));
+	logger Logger(console, "[app] ");
 	logger!log("starting");
-	result Int = compute(Int(12));
+	result Int = compute(12);
 	logger!log("result " + String(result));
 	return Unit();
 }
@@ -175,7 +175,7 @@ package hello;
 import std.core$;
 
 Unit main(console Console, arguments Arguments, clock Clock, threads Threads) {
-	threads!setThreads(Int(4)) ?? Unit();
+	threads!setThreads(4) ?? Unit();
 	start Int = clock:monotonicNanoseconds();
 	args List[String] = arguments:arguments();
 	console!print(String(args:size()) + " arguments");
@@ -278,7 +278,7 @@ Int fib(n Int) {
 	return a;
 }
 
-table Int = comptime fib(Int(40));
+table Int = comptime fib(40);
 
 Unit main(console Console) {
 	console!print(String(table));

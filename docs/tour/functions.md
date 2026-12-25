@@ -21,7 +21,7 @@ Int sumOfSquares(a Int, b Int) {
 }
 
 Unit main(console Console) {
-	console!print(String(sumOfSquares(Int(3), Int(4))));
+	console!print(String(sumOfSquares(3, 4)));
 	console!print(String(square(9)));
 	return Unit();
 }
@@ -68,7 +68,7 @@ Unit add(this Counter, amount Int) mut {
 
 Unit main(console Console) {
 	c Counter();
-	c!add(Int(5));
+	c!add(5);
 	c!add(2);
 	console!print(String(c:value()));
 	return Unit();
@@ -103,7 +103,7 @@ Unit add(this Counter, amount Int) mut {
 
 Unit main() {
 	c Counter();
-	c:add(Int(5));
+	c:add(5);
 	return Unit();
 }
 ```
@@ -156,9 +156,9 @@ String describe(s String) => String("some text");
 String describe(a Int, b Int) => String("two numbers");
 
 Unit main(console Console) {
-	console!print(describe(Int(1)));
-	console!print(describe(String("x")));
-	console!print(describe(Int(1), Int(2)));
+	console!print(describe(1));
+	console!print(describe("x"));
+	console!print(describe(1, 2));
 	return Unit();
 }
 ```
@@ -191,10 +191,10 @@ Int applyTwice(f [Int|Int], x Int) => f(f(x));
 Unit main(console Console) {
 	// A lambda-variable: the name, then the lambda.
 	square Int(x Int) => x * x;
-	console!print(String(applyTwice(square, Int(3))));
+	console!print(String(applyTwice(square, 3)));
 
 	// A lambda written in place.
-	console!print(String(applyTwice(Int(x Int) => x + 10, Int(1))));
+	console!print(String(applyTwice(Int(x Int) => x + 10, 1)));
 	return Unit();
 }
 ```

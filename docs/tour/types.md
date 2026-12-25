@@ -25,7 +25,7 @@ String show(this Vec) {
 }
 
 Unit main(console Console) {
-	a Vec(Int(1), Int(2));
+	a Vec(1, 2);
 	a.y = a.y + 5;
 	console!print(a:show());
 	console!print(String(a.x));
@@ -41,8 +41,8 @@ Unit main(console Console) {
 A **constructor** is a function named after its type. It returns the new
 value with `init{ … }`, which sets every field: `init{ x = Int(0); }` sets `x`
 to a value, and `init{ x; }` is short for `init{ x = x; }`, taking the
-parameter of the same name. `a Vec(Int(1), Int(2));` declares `a` by calling
-the constructor; `a Vec = Vec(Int(1), Int(2));` is an equivalent declaration.
+parameter of the same name. `a Vec(1, 2);` declares `a` by calling the
+constructor; `a Vec = Vec(1, 2);` is an equivalent declaration.
 
 A field whose name starts with `_` is private to the package that declares the
 type.
@@ -64,7 +64,7 @@ type Vec = struct {
 Vec(x Int, y Int) => init{ x; y; }
 
 Unit main(console Console) {
-	a Vec(Int(1), Int(2));
+	a Vec(1, 2);
 	b Vec = a;
 	b.x = Int(10);
 	console!print(String(a.x) + " " + String(b.x));
@@ -108,7 +108,7 @@ Weapon.fists() => init{ name = String("Fists"); damage = Int(1); rate = Float(2.
 
 Unit main(console Console) {
 	pistol Weapon{}
-	rifle Weapon{ name = String("Rifle"); damage = Int(40); }
+	rifle Weapon{ name = "Rifle"; damage = 40; }
 	bare Weapon.fists();
 	console!print(pistol.name + " " + String(pistol.damage));
 	console!print(rifle.name + " " + String(rifle.damage));
@@ -191,9 +191,9 @@ alias Celsius.Scalar = Float;
 String(value Celsius) => String(value.degrees) + " " + Celsius.symbol;
 
 Unit main(console Console) {
-	mild Celsius(Float(21.5));
+	mild Celsius(21.5);
 	console!print(String(mild));
-	console!print(String(Celsius.toKelvin(Float(0.0))));
+	console!print(String(Celsius.toKelvin(0.0)));
 	zero Celsius.Scalar = Float(0.0);
 	console!print(String(zero));
 	return Unit();
@@ -237,8 +237,8 @@ Vec ~(v Vec) => Vec(~v.x, ~v.y);
 Bool ==(left Vec, right Vec) => left.x == right.x and left.y == right.y;
 
 Unit main(console Console) {
-	a Vec(Int(1), Int(2));
-	b Vec(Int(10), Int(20));
+	a Vec(1, 2);
+	b Vec(10, 20);
 	c Vec = b - a;
 	console!print(String(c.x) + " " + String(c.y));
 	same Bool = if(a + c == b) {
@@ -282,7 +282,7 @@ Column[T] *(label Label, T Type) => Column(label.text, T);
 
 Unit main(console Console) {
 	ages Column[Int] = Label("age") * Int;
-	ages.values!push(Int(30));
+	ages.values!push(30);
 	console!print(ages.name + ": " + String(ages.values:size()) + " value");
 	return Unit();
 }

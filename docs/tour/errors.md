@@ -23,9 +23,9 @@ Int?DivError divide(a Int, b Int) {
 }
 
 Unit main(console Console) {
-	ok Int = divide(Int(10), Int(2)) ?? Int(0);
+	ok Int = divide(10, 2) ?? Int(0);
 	console!print(String(ok));
-	fallback Int = divide(Int(1), Int(0)) ?? Int(0);
+	fallback Int = divide(1, 0) ?? Int(0);
 	console!print(String(fallback));
 	return Unit();
 }
@@ -102,12 +102,12 @@ Int?DivError percent(a Int, b Int) {
 }
 
 Unit main(console Console) {
-	shown Int = percent(Int(1), Int(0)) ? e {
+	shown Int = percent(1, 0) ? e {
 		console!print("failed: " + explain(e));
 		resolve Int(0);
 	}
 	console!print(String(shown));
-	console!print(String(percent(Int(1), Int(4)) ?? Int(0)) + "%");
+	console!print(String(percent(1, 4) ?? Int(0)) + "%");
 	return Unit();
 }
 ```

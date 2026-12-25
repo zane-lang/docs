@@ -49,11 +49,11 @@ type Teller = #struct {
 Teller(desk &Account) => init{ desk; }
 
 Unit main(console Console) {
-	alice Account(String("Alice"), Int(100));
+	alice Account("Alice", 100);
 	view &Account = alice;
 	teller Teller(alice);
 
-	alice!deposit(Int(5));
+	alice!deposit(5);
 	console!print(String(view.balance));
 	console!print(teller.desk.owner + " has " + String(teller.desk.balance));
 	return Unit();
@@ -108,10 +108,10 @@ type Account = #struct {
 Account(balance Int) => init{ balance; }
 
 Unit main() {
-	outer Account(Int(1));
+	outer Account(1);
 	view &Account = outer;
 	do() {
-		inner Account(Int(2));
+		inner Account(2);
 		view = inner;
 	}
 	return Unit();
@@ -161,11 +161,11 @@ Int balanceOf(a Account) => a.balance;
 
 Unit main(console Console) {
 	bank Bank();
-	bob ^Account = Account(String("Bob"), Int(7));
+	bob ^Account = Account("Bob", 7);
 	bank!open(bob);
-	bank!open(Account(String("Cy"), Int(1)));
+	bank!open(Account("Cy", 1));
 	console!print(String(bank.accounts:size()) + " accounts");
-	console!print(String(balanceOf(bank.accounts[Int(1)])));
+	console!print(String(balanceOf(bank.accounts[1])));
 	return Unit();
 }
 ```
@@ -200,7 +200,7 @@ Unit keep(a ^Account) {
 }
 
 Unit main() {
-	a ^Account = Account(Int(1));
+	a ^Account = Account(1);
 	keep(a);
 	n Int = a.balance;
 	return Unit();
@@ -222,7 +222,7 @@ type Account = #struct {
 Account(balance Int) => init{ balance; }
 
 Unit main() {
-	a Account(Int(1));
+	a Account(1);
 	b Account = a;
 	return Unit();
 }

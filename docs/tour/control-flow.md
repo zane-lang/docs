@@ -44,7 +44,7 @@ String classify(n Int) {
 }
 
 Unit main(console Console) {
-	console!print(classify(Int(5)) + " " + classify(Int(50)) + " " + classify(Int(500)));
+	console!print(classify(5) + " " + classify(50) + " " + classify(500));
 
 	temperature Int(25);
 	warm Bool = if(temperature > 30) {
@@ -81,7 +81,7 @@ import std.core$;
 
 Unit main(console Console) {
 	total Int(0);
-	loop(Int(4)) {
+	loop(4) {
 		(i);
 		total = total + i;
 		console!print("i = " + String(i) + ", total = " + String(total));
@@ -116,9 +116,9 @@ import std.core$;
 
 Unit main(console Console) {
 	prices List[Int] = List(Int);
-	prices!push(Int(3));
-	prices!push(Int(8));
-	prices!push(Int(12));
+	prices!push(3);
+	prices!push(8);
+	prices!push(12);
 	total Int(0);
 	in(prices) {
 		(price);
@@ -157,10 +157,10 @@ Int firstAbove(values List[Int], limit Int) {
 
 Unit main(console Console) {
 	values List[Int] = List(Int);
-	values!push(Int(3));
-	values!push(Int(8));
-	values!push(Int(12));
-	console!print(String(firstAbove(values, Int(5))));
+	values!push(3);
+	values!push(8);
+	values!push(12);
+	console!print(String(firstAbove(values, 5)));
 	return Unit();
 }
 ```
@@ -183,7 +183,7 @@ package hello;
 import std.core$;
 
 Unit main(console Console) {
-	loop(Int(5)) {
+	loop(5) {
 		(i);
 		guard(i == 3) {
 			console!print("skip 3");
@@ -234,7 +234,7 @@ type Collatz = struct {
 Collatz(n Int) => init{ n; steps = Int(0); }
 
 Unit main(console Console) {
-	c Collatz(Int(6));
+	c Collatz(6);
 	c!work(Bool(this Collatz) mut {
 		half Int = this.n / 2;
 		even Bool = if(half * 2 == this.n) {
@@ -272,7 +272,7 @@ type Countdown = struct {
 Countdown(left Int) => init{ left; }
 
 Unit main(console Console) {
-	c Countdown(Int(3));
+	c Countdown(3);
 	c!setInterval(Duration.milliseconds(10), Bool(this Countdown) mut {
 		this.left = this.left - 1;
 		return this.left > 0;
